@@ -36,9 +36,12 @@ The shape follows a run of owner rulings made on 2026-12-06:
 - Two protocol revisions are served, 2026-07-28 and the 2025-11-25 handshake, because Claude Code uses the
   newer one only in sessions with its newer runtime switched on (Q6c amending D2).
 
-**Three states, never two.** For every tool, a caller is one of three things:
-- listed: on the install's `tools`, held by the person (who also holds `ai.delegate`), and covered by the token;
-- step-up: on the list and held by the person (who also holds `ai.delegate`), but not covered by the token's scopes;
+**A caller-wide gate, then three states, never two.** A caller without `ai.delegate` is refused before any
+tool name is looked up. Every `tools/call` gets the same `capability_denied` naming only `ai.delegate`, whatever the
+name (configured, unconfigured or unregistered), and `tools/list` is empty. So that refusal reveals nothing about
+which tools exist. For a caller with `ai.delegate`, every tool is one of three things:
+- listed: on the install's `tools`, held by the person, and covered by the token;
+- step-up: on the list and held by the person, but not covered by the token's scopes;
 - absent: everything else.
 Only the first is shown, and only the second gets a named refusal (`req-mcp-tools`).
 
@@ -74,7 +77,7 @@ This plugin adds no other guard.
 | 1 | One Door, No Duplicates | Every tool comes from `tap_ai`'s registry; this plugin defines none and re-implements none. |
 | 2 | As The Person, No More | Every call runs as the token's human, bounded by their live capabilities and the token's scopes. |
 | 3 | The Operator Chooses | Only the tools an install lists are reachable, and nothing serves until its settings are stated. |
-| 4 | Conformant, Checked From Outside | The MCP project's own conformance suite and Inspector exercise the route in CI, for both revisions. |
+| 4 | Conformant, Checked From Outside | In CI, for both revisions, the MCP project's conformance suite checks what it can reach and its Inspector exercises the authenticated calls; neither result is reported as the other's. |
 | 5 | Nothing Held Open | One HTTP response per POST: no stream, no session, no state between requests. |
 
 ## Requirements
@@ -143,7 +146,9 @@ RID: `req-mcp-configuration`
 Status: `Proposed`
 
 The route's operator settings are one RunConfiguration that CONFIGURES the `mcp` Receiver node (owner ruling
-via tap-api, Q7; `req-tap-api-route-switch-5`). The schema is declared by this plugin, and both fields are
+via tap-api, Q7; `req-tap-api-route-switch-5`). After l1, that node is only the configuration anchor `tap_api` keeps
+for every mounted route. It is not a receiver execution path: the route is mounted, authenticated and dispatched
+as an ordinary `tap_api` route (`req-mcp-route`). The schema is declared by this plugin, and both fields are
 required with no default:
 
 - `tools`: the registered `tap_ai` tool names this install exposes over MCP (owner rulings Q27, Q16 "keep").
@@ -162,7 +167,9 @@ falls back to an empty or default list.
 #### Implementation
 
 - `tap_plugin/mcp/configuration.py`: `CONFIG_SCHEMA`, a JSON Schema in which both fields are required.
-  `tools` is an array of strings, and a validator rejects any name `tap_ai.registry` does not hold.
+  `tools` is an array of strings. A validator rejects any name `tap_ai.registry` does not hold, and any tool whose
+  class is not `read` (`tap_ai.registry.ToolClass.READ`). That is where phase 1's read-only promise
+  (`req-ai-readonly-v0`) is enforced for this route, whatever the registry holds.
   `allowed_origins` is an array of origin strings (`scheme://host[:port]`, no path).
 - `api_route_preflight()` returns the missing pieces (no configuration, or a required field absent), so
   `manage.py api_route on mcp` refuses until the configuration is saved.
@@ -175,7 +182,8 @@ falls back to an empty or default list.
 | --- | --- | :---: | --- | --- |
 | req-mcp-configuration-1 | Nothing Serves Unconfigured | Proposed | With no saved configuration, or one missing `tools` or `allowed_origins`, `manage.py api_route on mcp` refuses and names each missing field. | |
 | req-mcp-configuration-2 | Unknown Tool Refused | Proposed | Writing a configuration whose `tools` names a tool the registry does not hold is refused, naming that tool; nothing is saved. | Q16a. |
-| req-mcp-configuration-4 | Fails Closed While On | Proposed | With the route switched on and serving, deleting the configuration, or saving one that fails the schema by another path, makes the next request answer `404` before dispatch; no tool runs. | Review finding, PR #3 (Codex 2). |
+| req-mcp-configuration-5 | Read Tools Only | Proposed | Writing a configuration whose `tools` names a registered tool whose class is not `read` is refused, naming it; nothing is saved. | `req-ai-readonly-v0`. Review finding, PR #3. |
+| req-mcp-configuration-4 | Fails Closed While On | Proposed | With the route switched on and serving, deleting the configuration, or saving one that fails the schema by another path, makes the next request answer `404` before dispatch; no tool runs. | Review finding, PR #3. |
 | req-mcp-configuration-3 | Live Edits | Proposed | With the route serving, removing a tool from `tools` makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool, with no reload. | l1. |
 
 ---
@@ -197,8 +205,8 @@ spec existed.
 
 #### Implementation
 
-`tap_plugin/mcp/transport.py`: `check_origin(request, allowed)` and `check_headers(request, message)` run in
-that order. The `400` body is a JSON-RPC error carrying `mcp_types.jsonrpc.HEADER_MISMATCH`.
+`tap_plugin/mcp/transport.py`: `check_origin(request, allowed)` runs before the body is parsed. `check_headers(request,
+message)` runs after parsing and before dispatch. The `400` body is a JSON-RPC error carrying `mcp_types.jsonrpc.HEADER_MISMATCH`.
 
 #### Acceptance Criteria
 
@@ -206,7 +214,7 @@ that order. The `400` body is a JSON-RPC error carrying `mcp_types.jsonrpc.HEADE
 | --- | --- | :---: | --- | --- |
 | req-mcp-transport-checks-1 | Unlisted Origin Refused | Proposed | With `allowed_origins: []`, a valid-token request carrying `Origin: https://evil.example` is answered `403` and no tool runs; the same request with no `Origin` is served. | |
 | req-mcp-transport-checks-2 | Listed Origin Served | Proposed | With `allowed_origins: ["https://app.example"]`, a valid-token request from that origin is served. | |
-| req-mcp-transport-checks-3 | Headers Agree With The Body | Proposed | A request whose `Mcp-Method` header says `tools/list` but whose body is `tools/call` is answered `400` and no tool runs; agreeing headers are served. | |
+| req-mcp-transport-checks-3 | Headers Agree With The Body | Proposed | A request whose `Mcp-Method` header says `tools/list` but whose body is `tools/call` is answered `400` with a JSON-RPC error body whose code is `HEADER_MISMATCH`, and no tool runs; agreeing headers are served. | |
 
 ---
 
@@ -227,7 +235,11 @@ Every message is parsed and validated with `mcp-types` for its revision, and the
 plugin (owner ruling Q6). Each POST gets exactly one HTTP response, never a stream (D2):
 - a JSON-RPC request gets one JSON body, either its result or a JSON-RPC error;
 - a JSON-RPC notification (`notifications/initialized`) gets `202` with no body, as the transport specifies;
-- a refusal before dispatch (`401`, `403`, `404`, `405`, `413`/`400`) is an HTTP answer, not JSON-RPC.
+- a refusal before the body is parsed is a plain HTTP answer with no JSON-RPC body. That covers the `401`
+  credential refusal, the off or unconfigured `404`, `405`, the over-limit `413`/`400`, and the origin `403`;
+- once the body is parsed, a refusal carries a JSON-RPC error body with its HTTP status. That covers the
+  header-mismatch `400` (`HEADER_MISMATCH`) and the step-up `403`, which also carries its `WWW-Authenticate`
+  header.
 
 There is no server-sent event stream and no `Mcp-Session-Id`, on either revision.
 
@@ -247,8 +259,9 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
     revision.
 - Fixed server facts answer `server/discover`, `initialize` and `ping`. `notifications/initialized` is
   answered `202` with no body.
-- A method neither revision defines gets `METHOD_NOT_FOUND`. A revision outside the two gets
-  `UNSUPPORTED_PROTOCOL_VERSION`.
+- A method neither revision defines gets `METHOD_NOT_FOUND`. A non-`initialize` message naming a revision
+  outside the two gets `UNSUPPORTED_PROTOCOL_VERSION`. `initialize` never gets it: an older offer is negotiated to
+  2025-11-25, and the client decides whether to continue.
 - Dependency: `mcp-types` pinned to an exact version in `pyproject.toml`. Its only requirements, `pydantic`
   and `typing-extensions`, are already in TAP's lock.
 
@@ -258,8 +271,8 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
 | --- | --- | :---: | --- | --- |
 | req-mcp-protocol-1 | Modern Revision | Proposed | A 2026-07-28 `server/discover` gets one JSON reply naming the server and its tools capability; `tools/list` and `tools/call` work with no prior handshake. | |
 | req-mcp-protocol-2 | Handshake Revision | Proposed | A 2025-11-25 `initialize` gets a reply naming 2025-11-25; `notifications/initialized` gets `202` with no body; `ping` gets an empty result; `tools/list` and `tools/call` follow. | |
-| req-mcp-protocol-5 | Headerless Initialize | Proposed | An `initialize` with no `MCP-Protocol-Version` header and `params.protocolVersion: "2025-11-25"` is answered with `protocolVersion: "2025-11-25"`; one offering an older revision is answered 2025-11-25 too, and the client decides. | Review finding, PR #3 (Codex 7). |
-| req-mcp-protocol-3 | Nothing Else | Proposed | A request naming revision 2025-06-18 gets `UNSUPPORTED_PROTOCOL_VERSION`; an unknown method gets `METHOD_NOT_FOUND`; a JSON-RPC batch gets `INVALID_REQUEST`. | |
+| req-mcp-protocol-5 | Headerless Initialize | Proposed | An `initialize` with no `MCP-Protocol-Version` header and `params.protocolVersion: "2025-11-25"` is answered with `protocolVersion: "2025-11-25"`; one offering an older revision is answered 2025-11-25 too, and the client decides. | Review finding, PR #3. |
+| req-mcp-protocol-3 | Nothing Else | Proposed | A non-`initialize` request naming revision 2025-06-18 (header or `_meta`) gets `UNSUPPORTED_PROTOCOL_VERSION`, while an `initialize` offering it is negotiated as `req-mcp-protocol-5` says; an unknown method gets `METHOD_NOT_FOUND`; a JSON-RPC batch gets `INVALID_REQUEST`. | |
 | req-mcp-protocol-4 | No Stream, No Session | Proposed | No response carries `Content-Type: text/event-stream` or an `Mcp-Session-Id` header, on either revision. | D2. |
 
 ---
@@ -283,7 +296,9 @@ MCP authorization specification adopts. The first tool is `grid.schema.describe`
 
 - `tap_plugin/mcp/tools.py`: `list_tools(request, configured)` and `call_tool(request, configured, name,
   arguments)` call `tap_ai.registry` with `adapter="mcp"`, `caller` the request's caller context,
-  `client=request.tap_credential.client_id` and `scopes=request.tap_credential.scopes`.
+  `client=request.tap_credential.client_id`. The token's scopes are not passed: the registry reads them from
+  `require_caller_context().scope_ceiling`, which `tap_auth` sets for a bearer request. `None` means no ceiling, and
+  an empty set means the token grants nothing (tap#1766 SC1–SC6; owner ruling, tap-auth Q8a).
 - The registry's `TAP_AI_BOUNDS` must be set before the route serves (`req-tap-ai-bounds`).
   `api_route_preflight()` reports them unset. Their values are brought to the owner before the
   real-client proof.
@@ -294,7 +309,7 @@ MCP authorization specification adopts. The first tool is `grid.schema.describe`
 | --- | --- | :---: | --- | --- |
 | req-mcp-tools-1 | Listing Is The Intersection | Proposed | `tools/list` shows exactly the configured tools whose whole declared capability set the human holds and the token's scopes cover; nothing for a human without `ai.delegate`. | `req-tap-ai-mcp-7`. |
 | req-mcp-tools-2 | Step-Up Named | Proposed | With a human holding `grid.discover` and a token without it, `tools/call` of `grid.schema.describe` is answered `403` with `insufficient_scope` and `scope="grid.discover"`, and the tool does not run. | `req-tap-ai-mcp-9`. |
-| req-mcp-tools-5 | No Step-Up Without Delegate | Proposed | A human holding `grid.discover` but not `ai.delegate`, with a token lacking `grid.discover`, gets no scope challenge for `grid.schema.describe`: the call is refused `capability_denied` naming only `ai.delegate`, and `tools/list` is empty. | Review finding, PR #3 (Codex 3); `req-tap-ai-mcp-9`. |
+| req-mcp-tools-5 | Delegate Gate Before Any Name | Proposed | For a human without `ai.delegate`, `tools/call` of `grid.schema.describe` (configured and held), of a registered but unconfigured tool, and of an unregistered name each get the identical `capability_denied` naming only `ai.delegate`, with no scope challenge and no `known` list; `tools/list` is empty. | Review finding, PR #3; `req-tap-ai-mcp-9`. |
 | req-mcp-tools-3 | Unknown Is Unknown | Proposed | A tool not in `tools`, a tool the human lacks, and an unregistered name each get the same unknown-tool error, with the same `known` list. | One disclosure set. |
 | req-mcp-tools-4 | Bounds Required | Proposed | With `TAP_AI_BOUNDS` unset, `api_route on mcp` refuses, naming it. | `req-tap-ai-bounds`. |
 
@@ -307,21 +322,23 @@ RID: `req-mcp-audit`
 Status: `Proposed`
 
 Each `tools/call` is recorded by `tap_ai`'s existing one-record-per-call `tap_ai.tool_call` log, written
-because the route calls the registry as adapter `"mcp"`. That includes every refused call: a name outside the
-install's `tools`, a tool the human lacks, and a step-up. The route never refuses a `tools/call` itself.
+because the route calls the registry as adapter `"mcp"`. That includes every call refused on tool identity, capability or scope: a name outside the install's `tools`, a
+tool the human lacks, and a step-up. The route never makes those decisions itself. Transport refusals made before
+dispatch (credential, origin, header, configuration, body size) are not tool calls. They are recorded by
+`tap_auth.auth_failed` where they concern a credential, and otherwise only by the web server's access log.
 It passes the install's `tools` to the registry, which refuses and records it, naming an unknown tool
-`<unknown>`. This needs two parameters `tap_ai.registry.call` does not have today, `listed=` and `scopes=`.
-They are core changes (`req-tap-ai-mcp-5`, `req-tap-auth-oauth-scopes-4`), cited here as dependencies, not
-built in this plugin. A refused credential is recorded by `tap_auth`'s
-`tap_auth.auth_failed` log. The plugin writes no record and no log line of its own (owner ruling 2026-12-06,
-via mcp-build-support).
+`<unknown>`. This needs `tap_ai.registry.call` to take the install's list as `listed=`, and to read
+`CallerContext.scope_ceiling`. Both are core changes (`req-tap-ai-mcp-5`; tap#1766 SC4) that this plugin's authoring
+session builds in core, cited here as dependencies. A refused credential is recorded by `tap_auth`'s
+`tap_auth.auth_failed` log. The plugin writes no record and no log line at INFO or above of its own (owner ruling 2026-12-06, via
+mcp-build-support). At no level does it log a token, a header value or a request body.
 
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
 | req-mcp-audit-1 | One Call, One Record | Proposed | One `tools/call` produces exactly one `tap_ai.tool_call` record, naming adapter `mcp`, the tool (or `<unknown>`), the human, the client and the outcome, whether it ran, was refused as unknown, refused for capability, or refused for scope; a `tools/list` produces none. | Refusals included: review finding, PR #3 (Codex 4). |
-| req-mcp-audit-2 | No Plugin Records | Proposed | No logger under `tap_plugin.mcp` writes at INFO or above during a served request. | |
+| req-mcp-audit-2 | No Plugin Records | Proposed | No logger under `tap_plugin.mcp` writes at INFO or above during a served request, and with DEBUG enabled no record under it contains the bearer token, a header value or the request body. | |
 
 ---
 
@@ -343,7 +360,7 @@ value is brought to the owner on that evidence.
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-mcp-body-limit-1 | Over The Limit Refused | Proposed | A valid-token `POST /api/mcp/` whose body exceeds the limit is refused and no tool runs. Through nginx it is refused `413` at ingress (`client_max_body_size`). Reaching Django directly, as in a dev stack, Django's `RequestDataTooBig` is answered `400`, because TAP installs no handler that maps it to `413` (checked on tap main, 2026-12-06). The in-stack test asserts `400` and no tool run. | Review finding, PR #3 (Codex 8). |
+| req-mcp-body-limit-1 | Over The Limit Refused | Proposed | A valid-token `POST /api/mcp/` whose body exceeds the limit is refused and no tool runs. Through nginx it is refused `413` at ingress (`client_max_body_size`). Reaching Django directly, as in a dev stack, Django's `RequestDataTooBig` is answered `400`, because TAP installs no handler that maps it to `413` (checked on tap main, 2026-12-06). The in-stack test asserts `400` and no tool run. | Review finding, PR #3. |
 
 ---
 
@@ -394,11 +411,11 @@ The MCP project's own tools check the route from outside, in CI (owner ruling Q1
 `package.json` and `package-lock.json` holding exact versions and integrity hashes. It never uses `npx` against
 the registry. A version moves only by a reviewed lockfile change.
 
-**The test token never appears in argv or in logs.** It is minted for the job only, lives for a few minutes, and
-reaches the Inspector through a header file or environment variable rather than the command line. If the pinned
-Inspector has no such option, the job registers the token with the runner's log mask (`::add-mask::`) before any
-use and passes it in a single step with tracing off. Which of the two the pinned version supports is settled
-when the workflow is written.
+**The test token never appears in argv or in logs.** It is minted for the job only, lives for a few minutes, is
+registered with the runner's log mask (`::add-mask::`) before any use, and reaches the Inspector only through a
+non-argv input: a header or config file, or an environment variable. If the pinned Inspector version has no such
+input, the authenticated step fails the job rather than passing the token on the command line, and the pin moves
+only to a version that has one.
 
 Node runs only in this CI job, never in a product image. Not confirmed (2026-12-06): a bearer-token option for
 the conformance suite's `server` mode. The criteria below are therefore split: the suite is required to pass
@@ -414,8 +431,8 @@ a test-only stub of the resolver contract.
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-mcp-conformance-1 | Suite Passes What It Reaches | Proposed | For 2025-11-25 and for 2026-07-28, on every PR: if the pinned suite can present a bearer token, its full required set passes; if it cannot, its unauthenticated checks pass (the `401` with its `resource_metadata` challenge), and the job reports authenticated coverage as the Inspector's, never as suite conformance. | Split after review, PR #3 (Codex 6). |
-| req-mcp-conformance-3 | Pinned, Token Off Argv | Proposed | Both tools resolve from the committed lockfile, with no live `npx` fetch; the token appears in no process argument list or job log. | Review findings, PR #3 (Codex 5, Grok). |
+| req-mcp-conformance-1 | Suite Passes What It Reaches | Proposed | For 2025-11-25 and for 2026-07-28, on every PR: if the pinned suite can present a bearer token, its full required set passes; if it cannot, its unauthenticated checks pass (the `401` with its `resource_metadata` challenge), and the job reports authenticated coverage as the Inspector's, never as suite conformance. | Review finding, PR #3. |
+| req-mcp-conformance-3 | Pinned, Token Off Argv | Proposed | Both tools resolve from the committed lockfile, with no live `npx` fetch; the token appears in no process argument list or job log. | Review finding, PR #3. |
 | req-mcp-conformance-2 | Inspector Lists And Calls | Proposed | The Inspector CLI, with a token, lists `grid.schema.describe` and calls it successfully in both protocol eras. | |
 
 ---
