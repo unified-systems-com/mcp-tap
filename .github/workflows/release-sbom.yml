@@ -1,0 +1,31 @@
+# Release SBOM + attestations for mcp-tap.
+#
+# A thin caller (the plugin-ci.yml pattern): on every release tag push, the
+# reusable workflow in the core TAP repo builds the wheel at the tag, generates
+# the plugin's declared SBOM (CycloneDX + SPDX, fail-closed identity/conformance
+# gates), and attests wheel provenance + both SBOM predicates
+# (req-cicd-sbom-10). Verify a released wheel:
+#   gh attestation verify <wheel> --owner unified-systems-com
+#   gh attestation verify <wheel> --owner unified-systems-com \
+#     --predicate-type https://cyclonedx.org/bom
+# workflow_dispatch exists for pilot/backfill runs at an existing tag ref.
+name: release-sbom
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  release-sbom:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    # Pinned to tap main 82bffcd1 (2026-12-06) until mcp-tap's manifest floor exists; then move it with the floor, like ci.yml: the release/attestation lane must
+    # not ride a mutable ref. Move it with the floor.
+    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@82bffcd1ff24706275cf0e90ebd1227fc40a85d0
+    with:
+      plugin_slug: mcp

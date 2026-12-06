@@ -1,0 +1,54 @@
+# Unified AI Review shim — stage 2 (PRIVILEGED review).
+# Spec: unified-systems-com/tap :: specs/spec-cicd-ai-review.md (req-cicd-ai-review-ensemble-5/-6, -harness-repo-3,
+# -untrusted-content-7). Runs the base-branch definition in base-repo context with the
+# vendor keys; the machinery it calls never checks out or executes PR content — the diff
+# arrives as data. Machinery AND prompts pinned by full commit SHA (both pins are
+# reviewer configuration: editing this file is a finding in its own right).
+name: AI review
+
+on:
+  workflow_run:
+    workflows: ["AI review capture"]
+    types: [completed]
+
+concurrency:
+  group: ai-review-run-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  review:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: unified-systems-com/unified-ai-review/.github/workflows/review.yml@8769494620be077e12b1fa9952bfdf5f9631fc6f # main 2026-12-04 — verdict.json records the vendor's token usage (#40); replay-only changes otherwise (#32-#38, #42); review.yml and capture.yml unchanged since cf76e4c
+    with:
+      prompts-repo: unified-systems-com/unified-ai-review-prompts
+      prompts-ref: c91400b2fae23afa167c75cde63d6e0de88757d3 # main 2026-12-04 — security pack: pin rotations at most low, documents checked against themselves (prompts PR #8, replay-scored and approved 2026-12-04, Q162a); also the plugin FIPS-posture paragraph (prompts PR #6)
+      prompt-pack: security
+      # gpt-6.2-sol (Q124a, 2026-12-02): OpenAI's current Sol model, verified on
+      # developers.openai.com/api/docs/models/gpt-6.2-sol — exact id `gpt-6.2-sol`, Responses
+      # endpoint supported (the seat calls api.openai.com/v1/responses), 1.05M context, 128K
+      # max output, $2/$10 per 1M against gpt-5.6-sol's $5/$30. Pinned EXPLICITLY, never via an
+      # alias: an earlier id (gpt-5.5-long-context) was a fabricated name that 400'd on every
+      # run, and alias routing can shift under a pin.
+      openai-model: gpt-6.2-sol
+      # grok-4.7 (Q124b): xAI's current model, exact id on docs.grok.com/developers/models/grok-4.7,
+      # same price as the harness default grok-4.6. Pinned here so the seat no longer moves
+      # with the harness default.
+      xai-model: grok-4.7
+      # The harness default, stated so a change to it is a reviewed edit here.
+      max-output-tokens: 32000
+      # Maintainer-authored facts about this repo (the spec system, the Python floor, PR shapes),
+      # read at the PR's BASE sha, so a PR cannot change what its own seats are told (Q125: 16 KiB).
+      repo-facts-path: .github/ai-review-facts.md
+      repo-facts-max-kb: 16
+      # The generated traceability fragments open with this exact line; it must match the WHOLE
+      # added line, so any other hidden comment is still reported.
+      screen-allow-html-comment-pattern: '^<!-- GENERATED TRACEABILITY FRAGMENT — manage\.py guards --sync-accounting / --sync-evidence; do not hand-edit -->$'
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
