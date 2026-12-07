@@ -2,7 +2,7 @@ manifest_version = "0"
 plugin_version = "0.1.0" # x-release-please-version
 # The real floor is the first core release carrying tap_ai.registry's `listed=` and scope_ceiling
 # (tap#1766 SC1-SC5) and tap_api's router hook and route switch (contract #2). Neither is released yet;
-# raise this to that release when it is cut.
+# raise this to ">=0.7.0" when v0.7.0 is cut (the release that carries them; owner, 2026-12-07).
 requires_tap = ">=0.6.9"
 slug = "mcp"
 name = "TAP MCP"

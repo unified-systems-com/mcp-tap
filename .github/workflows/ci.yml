@@ -9,7 +9,7 @@
 # TEMPORARY (owner ruling atc Q25, 2026-12-07): `harness_ref: main` below is the documented
 # debugging override, used here only as CI evidence that the suite passes on tap main, which carries
 # tap#1816 (registry listed=/ceiling), tap#1807 and tap#1826 (route settings). No released core has
-# them yet. Before this PR merges: v0.6.10 is cut, `requires_tap` becomes ">=0.6.10", and
+# them yet. Before this PR merges: v0.7.0 is cut (owner: "this push deserves a bump to v0.7"), `requires_tap` becomes ">=0.7.0", and
 # `harness_ref` is removed, so CI runs against the floor tag as req-tap-plugin-extdev-repo-ci-7 requires.
 # The `uses:` pin is tap main at dd478c827267 (2026-12-07).
 # Renovate does not track this pin: move it on purpose.
