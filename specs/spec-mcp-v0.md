@@ -88,7 +88,7 @@ This plugin adds no other guard.
 | req-mcp-configuration | [Operator Settings](#operator-settings) | Proposed | `tools` and `allowed_origins` on the `mcp` RunConfiguration, required, read live (Q16, origins ruling, tap-api Q7) |
 | req-mcp-transport-checks | [Origin And Header Checks](#origin-and-header-checks) | Proposed | Present-unlisted `Origin` → `403`; header/body mismatch → `400` |
 | req-mcp-protocol | [Two Revisions, One Reply](#two-revisions-one-reply) | Proposed | 2026-07-28 and 2025-11-25 through `mcp-types`; no stream, no session (Q6, Q6c, D2) |
-| req-mcp-tools | [Tools From The Registry](#tools-from-the-registry) | Proposed | List and call through `tap_ai.registry` as the human with the token's scopes; step-up `403` |
+| req-mcp-tools | [Tools From The Registry](#tools-from-the-registry) | Proposed | List and call through `tap_ai.registry` as the human, under the token's ceiling; step-up `403` |
 | req-mcp-audit | [Recorded By Core](#recorded-by-core) | Proposed | `tap_ai.tool_call` (adapter `"mcp"`) and `tap_auth.auth_failed`; nothing plugin-side |
 | req-mcp-body-limit | [Site-Wide Body Limit](#site-wide-body-limit) | Proposed | No MCP-specific limit; the instance's 2,621,440 bytes, tested (Q14) |
 | req-mcp-security | [Security Posture](#security-posture) | Proposed | No passthrough; the instance audience (Q8); scope-minimal challenges |
@@ -97,6 +97,7 @@ This plugin adds no other guard.
 | req-mcp-streaming | [Streaming And Sessions](#backlog) | Backlog | SSE, resumable streams, `Mcp-Session-Id` (D2) |
 | req-mcp-resources-prompts | [Resources And Prompts](#backlog) | Backlog | Not asked for |
 | req-mcp-write-tools | [Write Tools](#backlog) | Backlog | Phase 1 is read-only (`req-ai-readonly-v0`) |
+| req-mcp-browser-clients | [Browser Clients](#backlog) | Backlog | CORS for browser-based clients; v0 serves none |
 | req-mcp-endpoint-tokens | [Endpoint-Restricted Tokens](#backlog) | Backlog | Opt-in per-endpoint audience (owner ruling Q8c) |
 
 ---
@@ -124,7 +125,9 @@ discovery path MCP clients follow (contract 2, A1).
   JSON-RPC sends every method to one URL (Phase C, approved Q14).
 - `tap_plugin/mcp/apps.py`: `McpConfig.get_api_router()` returns `router`. `McpConfig.api_route_preflight()`
   reports a missing or incomplete configuration (`req-mcp-configuration`).
-- Any other HTTP method on `/api/mcp/` is answered `405` by Ninja, because only `POST` is routed.
+- Any other HTTP method on `/api/mcp/`, `OPTIONS` included, is answered `405` by Ninja, because only `POST` is
+  routed. v0 serves no browser: the route sends no CORS headers, so a browser's CORS preflight gets `405` and no
+  cross-origin call proceeds (`req-mcp-browser-clients` is backlog).
 - While the operator switch is off (`manage.py api_route off mcp`, `tap_api`'s), the mount answers `404`,
   `tap_api`'s off answer.
 
@@ -134,7 +137,7 @@ discovery path MCP clients follow (contract 2, A1).
 | --- | --- | :---: | --- | --- |
 | req-mcp-route-1 | Bearer Only | Proposed | With the mount on, a `POST /api/mcp/` carrying only a valid session cookie is answered `401` with the `resource_metadata` challenge above, and no handler code runs. | Contract 2, §4 step 5 and A1. |
 | req-mcp-route-2 | Runs As The Token's Human | Proposed | A `POST /api/mcp/` with a valid bearer token reaches the operation with `request.user` equal to the token's human and `request.tap_credential.kind == "oauth_bearer"`. | Until tap-auth lands, a test stub sets both, per the resolver contract. |
-| req-mcp-route-3 | POST Only | Proposed | `GET`, `PUT` and `DELETE` on `/api/mcp/` are answered `405`, and no handler code runs. | |
+| req-mcp-route-3 | POST Only | Proposed | `GET`, `PUT`, `DELETE` and `OPTIONS` on `/api/mcp/` are answered `405`, and no handler code runs; no response from the route, of any method, carries an `Access-Control-*` header. | No browser clients in v0. Review, PR #3. |
 | req-mcp-route-4 | Off Means Not Found | Proposed | With the switch off, every request to `/api/mcp/` is answered `404`, whatever credential it carries. | `tap_api`'s, cited. |
 
 ---
@@ -169,7 +172,10 @@ falls back to an empty or default list.
 - `tap_plugin/mcp/configuration.py`: `CONFIG_SCHEMA`, a JSON Schema in which both fields are required.
   `tools` is an array of strings. A validator rejects any name `tap_ai.registry` does not hold, and any tool whose
   class is not `read` (`tap_ai.registry.ToolClass.READ`). That is where phase 1's read-only promise
-  (`req-ai-readonly-v0`) is enforced for this route, whatever the registry holds.
+  (`req-ai-readonly-v0`) is first enforced for this route.
+- The class is checked again on every request: before the configured list is passed to the registry as
+  `listed=`, any name whose registered class is no longer `read`, or which is no longer registered, is dropped.
+  So a saved configuration can never expose a tool reclassified by a later release.
   `allowed_origins` is an array of origin strings (`scheme://host[:port]`, no path).
 - `api_route_preflight()` returns the missing pieces (no configuration, or a required field absent), so
   `manage.py api_route on mcp` refuses until the configuration is saved.
@@ -184,6 +190,7 @@ falls back to an empty or default list.
 | req-mcp-configuration-2 | Unknown Tool Refused | Proposed | Writing a configuration whose `tools` names a tool the registry does not hold is refused, naming that tool; nothing is saved. | Q16a. |
 | req-mcp-configuration-5 | Read Tools Only | Proposed | Writing a configuration whose `tools` names a registered tool whose class is not `read` is refused, naming it; nothing is saved. | `req-ai-readonly-v0`. Review finding, PR #3. |
 | req-mcp-configuration-4 | Fails Closed While On | Proposed | With the route switched on and serving, deleting the configuration, or saving one that fails the schema by another path, makes the next request answer `404` before dispatch; no tool runs. | Review finding, PR #3. |
+| req-mcp-configuration-6 | Read-Only Per Request | Proposed | With a saved configuration naming a `read` tool, reclassifying that tool as non-`read` in the registry, with the configuration unchanged, makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool; it does not run. | Review, PR #3. |
 | req-mcp-configuration-3 | Live Edits | Proposed | With the route serving, removing a tool from `tools` makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool, with no reload. | l1. |
 
 ---
@@ -201,7 +208,7 @@ spec existed.
 - A request whose `Origin` header is present and not in `allowed_origins` is answered `403`. A request with
   no `Origin` header, as Claude Code and every command-line agent sends, goes on to dispatch.
 - Under 2026-07-28, the `MCP-Protocol-Version`, `Mcp-Method` and (for `tools/call`) `Mcp-Name` headers are
-  required on every request. A missing, malformed or disagreeing header is answered `400` with a JSON-RPC error
+  required on every message, notifications included. A missing, malformed or disagreeing header is answered `400` with a JSON-RPC error
   `-32020` (`HeaderMismatch`), as the 2026-07-28 Streamable HTTP transport requires. Under 2025-11-25, only
   `MCP-Protocol-Version` applies, after `initialize`. The full status matrix is in `req-mcp-protocol`.
 
@@ -238,45 +245,59 @@ plugin (owner ruling Q6). Each POST gets exactly one HTTP response, never a stre
 the whole response contract. It follows the 2026-07-28 Streamable HTTP transport and the 2025-11-25 transport
 (both read 2026-12-06). A row not in it does not happen.
 
+**The checks run in this order, and the first that fails answers.** The route switch (`404`); the HTTP method
+(`405`, Ninja's, before authentication); the credential (`401`, `tap_auth`'s); the configuration (`404`, so
+with the route on an unauthenticated request learns nothing about it); the bound ceiling (`500`,
+`req-mcp-tools-7`); `Origin` (`403`); the body size (`413`, when the body is read); parsing (`400`); revision
+selection; the 2026-07-28 headers; then dispatch, where the `ai.delegate` gate comes before the tool name is
+looked up.
+
 | Revision | Request condition | HTTP status | Body |
 | --- | --- | :---: | --- |
 | either | No or refused credential | `401` | none; `WWW-Authenticate` per contract 2 (`tap_auth`'s) |
 | either | Route off, or configuration missing or invalid | `404` | none (`tap_api`'s off answer) |
 | either | Not `POST` | `405` | none |
+| either | Bound context carries no ceiling (a wiring fault) | `500` | none (`req-mcp-tools-7`) |
 | either | Body over the site-wide limit | `413` | none (`req-mcp-body-limit`) |
 | either | `Origin` present and not in `allowed_origins` | `403` | none |
 | either | Body is not one JSON-RPC message (unparseable, or a batch) | `400` | JSON-RPC error `-32700` or `-32600`, `id` null |
-| 2026-07-28 | `MCP-Protocol-Version`, `Mcp-Method` or required `Mcp-Name` missing, malformed or disagreeing with the body | `400` | JSON-RPC error `-32020` (`HeaderMismatch`) |
+| 2026-07-28 | `MCP-Protocol-Version`, `Mcp-Method` or required `Mcp-Name` missing, malformed or disagreeing with the body, including a `_meta` of 2026-07-28 under any other header value | `400` | JSON-RPC error `-32020` (`HeaderMismatch`) |
+| 2026-07-28 | A notification, its headers agreeing | `202` | none; ignored, since this revision serves no notification |
 | 2026-07-28 | Method not in this revision's served set | `404` | JSON-RPC error `-32601` (`METHOD_NOT_FOUND`) |
 | 2025-11-25 | Method not in this revision's served set | `200` | JSON-RPC error `-32601` |
-| either | A non-`initialize` request naming a revision other than these two (header or `_meta`) | `400` | JSON-RPC `UnsupportedProtocolVersion` error listing `2025-11-25` and `2026-07-28` |
+| either | A message whose `_meta` names a revision other than 2026-07-28; or, with no `_meta`, a non-`initialize` message whose header names a revision other than 2025-11-25 (a header of 2026-07-28 with no `_meta` is the `-32020` row) | `400` | JSON-RPC `UnsupportedProtocolVersion` error listing `2025-11-25` and `2026-07-28` |
 | 2025-11-25 | A request after `initialize` with no `MCP-Protocol-Version` header | `400` | JSON-RPC `UnsupportedProtocolVersion` error (absent means 2025-03-26, which is not served) |
 | 2025-11-25 | `initialize`, with or without the header | `200` | result negotiated per `req-mcp-protocol-5` |
 | 2025-11-25 | `notifications/initialized` | `202` | none |
-| either | Params fail `mcp-types` validation, or an unknown tool name | `200` | JSON-RPC error `-32602` (`INVALID_PARAMS`) |
-| either | Caller without `ai.delegate` | `200` | JSON-RPC error naming only `ai.delegate` (`req-mcp-tools-5`) |
+| either | Params fail `mcp-types` validation, or, for a caller holding `ai.delegate`, an unknown tool name | `200` | JSON-RPC error `-32602` (`INVALID_PARAMS`), with the `known` list for an unknown tool |
+| either | `tools/call` by a caller without `ai.delegate`, whatever the name | `200` | JSON-RPC error naming only `ai.delegate`, with no `known` list; this row wins over the unknown-tool and step-up rows (`req-mcp-tools-5`) |
+| either | `tools/list` by a caller without `ai.delegate` | `200` | an empty `tools` result (`req-mcp-tools-5`) |
 | either | Listed tool, human holds it, token scopes do not cover it | `403` | JSON-RPC error; `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` |
 | either | Tool ran and failed (input rejected by the tool, a bound exceeded, a service error) | `200` | `tools/call` result with `isError: true` and a text explanation |
+| either | A result that fails its revision's server schema (a server bug) | `200` | JSON-RPC error `-32603` (`INTERNAL_ERROR`), no tool output (`req-mcp-protocol-6`) |
 | either | Success | `200` | the method's result, built and checked as `req-mcp-tools` says |
 
 Where the transport text is silent, the row is this spec's choice, stated rather than left to the implementer.
-That covers the 2025-11-25 unknown-method row and the header rules for a 2026-07-28 notification. The 2026-07-28
-page leaves notification headers undefined, and the route requires none for a notification.
+That covers the 2025-11-25 unknown-method row and the header rules for a 2026-07-28 notification: the 2026-07-28
+page leaves notification headers undefined, and the route requires them anyway, so the header and body agreement
+check has no exception.
 
 There is no server-sent event stream and no `Mcp-Session-Id`, on either revision.
 
 #### Implementation
 
 - `tap_plugin/mcp/protocol.py`:
-  - parse the body as one JSON-RPC message with `mcp_types.jsonrpc` (a batch, or anything unparseable, gets
-    `PARSE_ERROR` or `INVALID_REQUEST`);
-  - determine the revision:
-    - for `initialize`, from `params.protocolVersion`, since the handshake comes before any negotiated header. A
-      client offering 2025-11-25 is answered 2025-11-25; any other offer gets the server's one handshake
-      revision, 2025-11-25, per the handshake's negotiation rule;
-    - for every later 2025-11-25 message, from the `MCP-Protocol-Version` header;
-    - for 2026-07-28, from the message's own `_meta["io.modelcontextprotocol/protocolVersion"]`;
-    - a non-`initialize` message naming neither gets `INVALID_REQUEST`;
+  - parse the body as one JSON-RPC message with `mcp_types.jsonrpc`. Unparseable JSON gets `PARSE_ERROR`. A batch
+    (a JSON array) or anything that is not one JSON-RPC message gets one `INVALID_REQUEST` for the whole body;
+  - determine the revision, first match wins:
+    1. a message carrying `_meta["io.modelcontextprotocol/protocolVersion"]` is that revision. 2026-07-28 is
+       served, and its headers are then checked against it; any other value is `UnsupportedProtocolVersion`;
+    2. otherwise `initialize` takes its revision from `params.protocolVersion`, since the handshake comes before
+       any negotiated header. A client offering 2025-11-25 is answered 2025-11-25; any other offer gets the
+       server's one handshake revision, 2025-11-25, per the handshake's negotiation rule;
+    3. otherwise the `MCP-Protocol-Version` header decides: 2025-11-25 is served; 2026-07-28 without `_meta` is
+       `HeaderMismatch` (the header and body disagree); absent (meaning 2025-03-26) or any other value is
+       `UnsupportedProtocolVersion`;
   - validate with `mcp_types.methods.validate_client_request` / `validate_client_notification` for that
     revision.
 - Fixed server facts answer `server/discover`, `initialize` and `ping`. `notifications/initialized` is
@@ -298,6 +319,7 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
 | req-mcp-protocol-5 | Headerless Initialize | Proposed | An `initialize` with no `MCP-Protocol-Version` header and `params.protocolVersion: "2025-11-25"` is answered with `protocolVersion: "2025-11-25"`; one offering an older revision is answered 2025-11-25 too, and the client decides. | Review finding, PR #3. |
 | req-mcp-protocol-3 | The Matrix Holds | Proposed | One test per row of the response matrix, for each revision the row names, asserting the HTTP status and the body shape (none, the JSON-RPC error code, or the result). That includes missing modern headers (`400`/`-32020`), an unknown modern method (`404`/`-32601`), an unknown legacy method (`200`/`-32601`), a revision outside the two (`400` `UnsupportedProtocolVersion`), and a batch (`400`/`-32600`). | Matrix added after review, PR #3. |
 | req-mcp-protocol-6 | Outgoing Validated | Proposed | Every result body the route sends, in both revisions, passes `mcp_types.methods.validate_server_result` for its method and revision; a forced invalid result is answered `-32603` and carries no tool output. | Review, PR #3. |
+| req-mcp-protocol-7 | Revision Precedence | Proposed | A `tools/list` with `_meta` 2026-07-28 and header `2025-11-25` is answered `400`/`-32020`; one with `_meta` naming `2099-01-01` and header `2026-07-28` is answered `400` `UnsupportedProtocolVersion`; one with no `_meta` and header `2026-07-28` is answered `400`/`-32020`; one with no `_meta` and header `2025-11-25` is served. | Review, PR #3. |
 | req-mcp-protocol-4 | No Stream, No Session | Proposed | No response carries `Content-Type: text/event-stream` or an `Mcp-Session-Id` header, on either revision. | D2. |
 
 ---
@@ -308,8 +330,9 @@ RID: `req-mcp-tools`
 
 Status: `Proposed`
 
-`tools/list` and `tools/call` go only through `tap_ai.registry`, as `request.user`, passing the token's scopes
-from `request.tap_credential` (owner rulings Q72a and j; `req-tap-ai-mcp-1`, `-7`, `-9`). The registry checks,
+`tools/list` and `tools/call` go only through `tap_ai.registry`, as `request.user`, under the request's bound
+caller context, whose `scope_ceiling` is the one place the token's scopes reach the registry (owner rulings Q72a
+and j; `req-tap-ai-mcp-1`, `-7`, `-9`; tap#1766 SC1). The registry checks,
 once at the top of each call, that the human holds `ai.delegate` and the tool's whole declared capability set,
 and that the token's scopes cover it. This plugin adds the install's `tools` list as the outer bound. The set
 `tools/list` shows, the set `tools/call` runs, and the `known` list of an unknown-tool error are the same
@@ -336,6 +359,13 @@ the MCP tools contract (2026-07-28 and 2025-11-25):
   `client=request.tap_credential.client_id`. The token's scopes are not passed: the registry reads them from
   `require_caller_context().scope_ceiling`, which `tap_auth` sets for a bearer request. `None` means no ceiling, and
   an empty set means the token grants nothing (tap#1766 SC1–SC6; owner ruling, tap-auth Q8a).
+- No ceiling is a fault on this route, never "unlimited". Every request here is an `oauth_bearer` request, so
+  its bound context must carry a ceiling. If `scope_ceiling` is `None`, the route answers `500` with no detail
+  before dispatch and no tool runs. A wiring fault fails closed.
+- No response-size bound of its own (owner ruling Q17, 2026-12-06). `TAP_AI_BOUNDS` is the output bound: the
+  registry refuses an over-bound output before the route sees it. MCP carries the output twice
+  (`structuredContent` and a text copy), so the reply is at most about twice the byte bound. Django, gunicorn and
+  nginx bound requests, not responses.
 - The registry's `TAP_AI_BOUNDS` must be set before the route serves (`req-tap-ai-bounds`).
   `api_route_preflight()` reports them unset. Their values are brought to the owner before the
   real-client proof.
@@ -348,7 +378,8 @@ the MCP tools contract (2026-07-28 and 2025-11-25):
 | req-mcp-tools-2 | Step-Up Named | Proposed | With a human holding `grid.discover` and a token without it, `tools/call` of `grid.schema.describe` is answered `403` with `insufficient_scope` and `scope="grid.discover"`, and the tool does not run. | `req-tap-ai-mcp-9`. |
 | req-mcp-tools-5 | Delegate Gate Before Any Name | Proposed | For a human without `ai.delegate`, `tools/call` of `grid.schema.describe` (configured and held), of a registered but unconfigured tool, and of an unregistered name each get the identical `capability_denied` naming only `ai.delegate`, with no scope challenge and no `known` list; `tools/list` is empty. | Review finding, PR #3; `req-tap-ai-mcp-9`. |
 | req-mcp-tools-6 | Results Are MCP Results | Proposed | For `grid.schema.describe` in both revisions: `tools/list` shows `inputSchema` and `outputSchema` from the registry; a successful `tools/call` returns `structuredContent` equal to the registry output plus a `text` block of the same JSON, and `resultType: "complete"` under 2026-07-28; a call with input the tool rejects returns `isError: true` with a `text` explanation, not a JSON-RPC error. One example of each is in `tap_plugin/mcp/tests/examples/`. | Review, PR #3. |
-| req-mcp-tools-3 | Unknown Is Unknown | Proposed | A tool not in `tools`, a tool the human lacks, and an unregistered name each get the same unknown-tool error, with the same `known` list. | One disclosure set. |
+| req-mcp-tools-3 | Unknown Is Unknown | Proposed | For a human holding `ai.delegate`: a tool not in `tools`, a tool the human lacks, and an unregistered name each get the same unknown-tool error, with the same `known` list. A human without `ai.delegate` gets `req-mcp-tools-5` instead. | One disclosure set. Scoped to `ai.delegate` holders after review, PR #3. |
+| req-mcp-tools-7 | Ceiling Required | Proposed | A bearer request reaching the operation with a bound context whose `scope_ceiling` is `None` is answered `500` with no detail, and no tool runs; with an empty ceiling, `tools/list` is empty. | Review, PR #3: no ceiling never means unlimited here. |
 | req-mcp-tools-4 | Bounds Required | Proposed | With `TAP_AI_BOUNDS` unset, `api_route on mcp` refuses, naming it. | `req-tap-ai-bounds`. |
 
 ---
@@ -446,9 +477,10 @@ The MCP project's own tools check the route from outside, in CI (owner ruling Q1
 - the MCP Inspector CLI, `@modelcontextprotocol/inspector --cli --transport http --server-url <url> --method
   tools/list` (and `tools/call`), with `--protocol-era legacy` and `modern`.
 
-**Both are pinned and never fetched live.** The job installs them with `npm ci` from a committed
-`package.json` and `package-lock.json` holding exact versions and integrity hashes. It never uses `npx` against
-the registry. A version moves only by a reviewed lockfile change.
+**Both are pinned to a reviewed lockfile.** The job installs them with `npm ci` from a committed `package.json`
+and `package-lock.json` holding exact versions and integrity hashes. `npm ci` still downloads them, but only those
+exact versions, and fails on any integrity mismatch. The job never resolves a package with `npx` against the
+registry. A version moves only by a reviewed lockfile change.
 
 **The test token never appears in argv or in logs.** It is minted for the job only, lives for a few minutes, is
 registered with the runner's log mask (`::add-mask::`) before any use, and reaches the Inspector only through a
@@ -463,7 +495,12 @@ the job puts a small test-only forwarding proxy in front of the route. The proxy
 request, and the route's own bearer checks stay in force. The suite is pointed at the proxy for the protocol
 requirements. A second run straight at the route, with no token, checks the unauthenticated surface: the `401`
 and its discovery challenge. The proxy exists only in the CI job, is never shipped, and keeps the token off argv
-and out of logs, under the same rules as above.
+and out of logs, under the same rules as above. Its boundary:
+- it listens on `127.0.0.1` inside the job, on a port chosen at start, and exits with the job;
+- it forwards only to the job's own route URL, fixed at start. It follows no redirect, and adds the token to no
+  request for any other host or path;
+- the token belongs to a test human on the job's disposable CI grid, holding only `tap_agent_reader`, and is
+  minted in the job. No repository or organisation secret is involved.
 
 #### Implementation
 
@@ -476,7 +513,7 @@ a test-only stub of the resolver contract.
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
 | req-mcp-conformance-1 | Required Set Passes, Authenticated | Proposed | On every PR, `--requirements 2025-11-25` and `--requirements 2026-07-28` each pass in full, run through the test-only token proxy; a direct run with no token sees the `401` and its `resource_metadata` challenge. This is a completion gate for the implementation. The Inspector and the real-client proof are additional, not substitutes. | Review, PR #3. |
-| req-mcp-conformance-3 | Pinned, Token Off Argv | Proposed | Both tools resolve from the committed lockfile, with no live `npx` fetch; the token appears in no process argument list or job log. | Review finding, PR #3. |
+| req-mcp-conformance-3 | Pinned, Token Off Argv | Proposed | Both tools install with `npm ci` from the committed lockfile, with no `npx` resolution; the token appears in no process argument list or job log; the proxy listens on loopback only and forwards to no host but the route. | Review findings, PR #3. |
 | req-mcp-conformance-2 | Inspector Lists And Calls | Proposed | The Inspector CLI, with a token, lists `grid.schema.describe` and calls it successfully in both protocol eras. | |
 
 ---
@@ -507,3 +544,4 @@ waits on tap-auth's OAuth build.
 - `req-mcp-resources-prompts`: MCP resources and prompts. Not asked for.
 - `req-mcp-write-tools`: tools that write. Phase 1 is read-only (`req-ai-readonly-v0`).
 - `req-mcp-endpoint-tokens`: opt-in tokens restricted to particular endpoints (owner ruling Q8c).
+- `req-mcp-browser-clients`: browser-based MCP clients, which need CORS on the route. v0 serves none.
