@@ -1,9 +1,9 @@
 """Shared fixtures and helpers for the MCP route's tests (fixtures re-exported by conftest.py).
 
-Three stubs stand in for unmerged core work, each named where it is made:
+The mount and switch are ``tap_api``'s real code: ``tests/urls.py`` mounts the router with ``tap_api``'s
+pipeline, and ``/api/mcp/`` is registered by ``tap_api.api.register_mounts`` with its live ``ApiRoute`` switch
+(contract #2, M1, M4-M6). Two stubs stand in for unmerged core work, each named where it is made:
 
-- the mount: ``/api/mcp/`` is registered in ``tap_auth.route_credentials`` with a switch the test flips, as
-  ``tap_api`` will register it (contract #2, M4, M5), and the router is mounted by ``tests/urls.py``;
 - the credential: ``request.tap_credential`` (a real ``ResolvedCredential``) and ``request.user`` are set on the
   request, and the bound ``CallerContext`` carries the token's ``scope_ceiling``, as ``tap_auth``'s
   ``CredentialMiddleware`` and ``CallerContextMiddleware`` do for a resolved bearer token (contract #2, §2-3);
@@ -121,19 +121,35 @@ def extra_tools(ran: Ran) -> Iterator[None]:
         registry._restore_for_tests(saved)
 
 
-@dataclass
 class Switch:
-    on: bool = True
+    """``/api/mcp/``'s route switch, the real ``tap_api`` row (``ApiRoute``), read live by ``tap_api.switch``."""
+
+    @property
+    def on(self) -> bool:
+        from tap_api.switch import is_serving
+
+        return is_serving("mcp")
+
+    @on.setter
+    def on(self, value: bool) -> None:
+        from tap_api.models import ApiRoute
+
+        ApiRoute.objects.update_or_create(app_label="mcp", defaults={"serving": value})
 
 
 @pytest.fixture(autouse=True)
-def switch() -> Iterator[Switch]:
-    """STUB (tap_api M4/M5): ``/api/mcp/`` registered as a bearer mount with a switch the test flips."""
+def switch(db: None) -> Iterator[Switch]:
+    """``/api/mcp/`` registered by ``tap_api.api.register_mounts`` with its live switch reader, switched on.
+
+    The row is written directly rather than through ``tap_api.switch.set_serving``, whose preflight reads a
+    configuration the plugin cannot store yet (tap-api Q7); ``req-mcp-configuration-1`` tests the preflight.
+    """
+    from tap_plugin.mcp.tests import urls
+
     state = Switch()
     saved = route_credentials._reset_for_tests()
-    route_credentials.register_mount_credentials(
-        MOUNT, kinds={"oauth_bearer"}, is_serving=lambda: state.on, signed_request=None
-    )
+    urls.register()
+    state.on = True
     try:
         yield state
     finally:
