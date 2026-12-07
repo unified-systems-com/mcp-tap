@@ -17,7 +17,6 @@ from tap_plugin.mcp.tests.support import (
     ECHO,
     NEEDS_WRITE,
     READER_SCOPES,
-    SETTINGS_READ_AS_CALLER,
     UNLISTED,
     Ran,
     payload,
@@ -60,7 +59,6 @@ class TestListingIsTheIntersection:
         assert payload(response)["result"]["structuredContent"] == {"word": "hi"}
         assert ran.names == [ECHO]
 
-    @SETTINGS_READ_AS_CALLER
     @BOTH
     def test_nothing_without_delegate(self, viewer: Any, revision: str) -> None:
         response = rpc(viewer, "tools/list", revision=revision)
@@ -86,7 +84,6 @@ def test_step_up_is_named(reader: Any, revision: str, caplog: pytest.LogCaptureF
 
 
 @pytest.mark.spec("req-mcp-tools-5")
-@SETTINGS_READ_AS_CALLER
 @BOTH
 def test_delegate_gate_before_any_name(viewer: Any, revision: str, ran: Ran, route_config: Any) -> None:
     route_config.value = {"tools": [DESCRIBE, ECHO], "allowed_origins": []}
@@ -131,7 +128,6 @@ class TestCeilingRequired:
         assert ran.names == []
         assert _records(caplog) == []
 
-    @SETTINGS_READ_AS_CALLER
     def test_empty_ceiling_lists_nothing(self, reader: Any) -> None:
         assert _listed(rpc(reader, "tools/list", scopes=())) == []
 

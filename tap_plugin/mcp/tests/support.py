@@ -182,20 +182,6 @@ def switch(db: None, route_config: RouteConfiguration) -> Iterator[Switch]:
         route_credentials._restore_for_tests(saved)
 
 
-#: KNOWN CORE DEFECT, strict so it fails the day core is fixed and the mark must come off. Core's
-#: ``tap_cares.receivers.nodes.route_settings`` (tap#1807) reads the Receiver node and its configuration under the
-#: request's bound ``CallerContext``, so ``tap_grid``'s ORM read backstop holds that read to the BEARER's
-#: ``grid.read``. A bearer caller without it (a human with no ``ai.delegate``, or a token whose ceiling leaves
-#: ``grid.read`` out) faults the read; ``route_settings`` answers ``None`` and logs an ``unguarded_operation``
-#: FLAW, so the route answers ``404``, as if unconfigured, where the spec gives ``capability_denied`` or an empty
-#: listing. The route's operator settings are not the caller's read: core is to read them under its own
-#: authority. ``unguarded_read()`` and ``acting_as()`` are both off-limits to an API route, so the plugin does
-#: not work around it.
-SETTINGS_READ_AS_CALLER = pytest.mark.xfail(
-    strict=True,
-    reason="core route_settings reads the route's configuration as the bearer caller (tap#1807); 404 instead",
-)
-
 #: The configuration every test starts with.
 DEFAULT_SETTINGS: dict[str, Any] = {"tools": [DESCRIBE, NEEDS_WRITE, ECHO], "allowed_origins": []}
 

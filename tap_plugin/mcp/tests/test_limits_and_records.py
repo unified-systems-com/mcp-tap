@@ -13,7 +13,6 @@ from tap_plugin.mcp.tests.support import (
     CLIENT_ID,
     DESCRIBE,
     ECHO,
-    SETTINGS_READ_AS_CALLER,
     Ran,
     call_route,
     message,
@@ -52,7 +51,7 @@ class TestOneCallOneRecord:
             (ECHO, None, "reader", ECHO, None),
             ("mcp_test.unlisted", None, "reader", "mcp_test.unlisted", "unknown_tool"),
             ("no.such.tool", None, "reader", "<unknown>", "unknown_tool"),
-            pytest.param(ECHO, None, "viewer", ECHO, "capability_denied", marks=SETTINGS_READ_AS_CALLER),
+            pytest.param(ECHO, None, "viewer", ECHO, "capability_denied"),
             (DESCRIBE, ("grid.read",), "reader", DESCRIBE, "insufficient_scope"),
         ],
     )
