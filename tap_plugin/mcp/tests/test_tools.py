@@ -166,8 +166,11 @@ class TestResultsAreMcpResults:
         assert json.loads(block["text"])["error"]["code"] == "invalid_input"
         assert "structuredContent" not in result
 
-    @override_settings(TAP_AI_BOUNDS={"bytes_per_response": 1})
-    def test_bound_exceeded_is_is_error(self, reader: Any) -> None:
+    def test_bound_exceeded_is_is_error(self, reader: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The registry's fixed byte backstop (16 MiB, tap Q21c), shrunk here so a small output crosses it."""
+        from tap_ai import bounds
+
+        monkeypatch.setattr(bounds, "BYTES_PER_RESPONSE_BACKSTOP", 1)
         result = payload(rpc(reader, "tools/call", {"name": ECHO, "arguments": {"word": "hi"}}))["result"]
         assert result["isError"] is True
         assert json.loads(result["content"][0]["text"])["error"]["code"] == "result_too_large"

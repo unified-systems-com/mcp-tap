@@ -124,12 +124,12 @@ class TestBoundsRequired:
         assert len(problems) == 1
         assert "TAP_AI_BOUNDS" in problems[0]
 
-    @override_settings(TAP_AI_BOUNDS={"rows_per_result": 10})
+    @override_settings(TAP_AI_BOUNDS={"requests_per_window": 10})
     def test_partial_bounds_refuse_naming_the_rest(self, app_config: McpConfig) -> None:
         (problem,) = app_config.api_route_preflight()
         assert "TAP_AI_BOUNDS" in problem
-        assert "bytes_per_response" in problem
-        assert "rows_per_result" not in problem
+        assert "window_seconds" in problem
+        assert "requests_per_window" not in problem
 
 
 @pytest.mark.spec("req-mcp-configuration-2")
