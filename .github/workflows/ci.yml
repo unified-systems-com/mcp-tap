@@ -1,0 +1,39 @@
+# Thin caller of core's reusable per-repo CI (req-tap-plugin-extdev-repo-ci). Two pins,
+# independent (req-tap-plugin-extdev-repo-ci-9): the `uses:` SHA pins WHICH validation
+# logic runs; the plugin's manifest `requires_tap` pins WHICH core it runs against; the
+# harness is core at the tag v<floor>, resolved by the workflow (req-tap-plugin-extdev-repo-ci-7).
+# No `harness_ref` (that is an override for the nightly and debugging, never a PR default)
+# and no `boot_profile` (retired form): the in-package tap_plugin/mcp/boot/ci.boot.json
+# IS the opt-in, and conformance fails closed without it (req-boot-bootstrap-ci-record-6).
+#
+# TEMPORARY (owner ruling atc Q25, 2026-12-07): `harness_ref: main` below is the documented
+# debugging override, used here only as CI evidence that the suite passes on tap main, which carries
+# tap#1816 (registry listed=/ceiling), tap#1807 and tap#1826 (route settings). No released core has
+# them yet. Before this PR merges: v0.6.10 is cut, `requires_tap` becomes ">=0.6.10", and
+# `harness_ref` is removed, so CI runs against the floor tag as req-tap-plugin-extdev-repo-ci-7 requires.
+# The `uses:` pin is tap main at dd478c827267 (2026-12-07).
+# Renovate does not track this pin: move it on purpose.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tap:
+    # A job-level block replaces the top-level one, so it restates contents: read. GitHub checks
+    # every permission a called workflow's jobs declare before any job starts; plugin-ci
+    # uploads its dependency scan as SARIF, which needs security-events: write (tap#772). This
+    # grants upload to this repo's Security tab only, never code write.
+    permissions:
+      contents: read
+      security-events: write
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@dd478c82726700d8e7c84dca4adc4152ac29adeb
+    with:
+      plugin_slug: mcp
+      harness_ref: main  # TEMPORARY, see the header (atc Q25); removed before merge
