@@ -18,26 +18,29 @@ CONFIGURES it) and their live read are `tap_cares`'; every tool, its bounds and 
 Status: v0 route built on core's real mount, switch and route settings (tap#1807, tap#1816). The tests run the
 plugin as an installed app; the one stub left in them is `tap_auth`'s resolved bearer credential. The real-client
 proof passed on a dev stack on 2026-12-07: Claude Code signed in through TAP's OAuth and called
-`grid.schema.describe` over `/api/mcp/`, recorded as `tap_ai.tool_call` with adapter `mcp`. Conformance CI is not
-yet built.
+`grid.schema.describe` over `/api/mcp/`, recorded as `tap_ai.tool_call` with adapter `mcp`. The every-tool proof
+followed the same day on core main after tap#1851: listed with all ten tools below, Claude Code, signed in as a human,
+called each one over MCP, and each call was recorded. A `grid.query` over 31 nodes came back in two pages, the
+second without `next_cursor`. That grid held no stored Search, so `grid.search.run` was called and refused
+`not_found`. The MCP conformance-suite lane (`req-mcp-conformance`) is not yet built; plugin CI runs on every PR.
 
 ## Which tools to list
 
 The route serves only the tools its `tools` setting names, and a call also needs the human to hold, and the token to
-cover, every capability the tool declares (tap#1847 makes each tool declare its whole set). Register the OAuth client
+cover, every capability the tool declares. Each tool declares its whole set from core 0.7.1 (tap#1847). Register the OAuth client
 with a `--scope` for each capability the listed tools need: Claude Code sends no `scope`, so the client's default
 scopes are what its token carries.
 
 | Tool | Capabilities (scopes) | Notes |
 | --- | --- | --- |
-| `grid.schema.describe` | `grid.discover`, `grid.read` | Listed in the first proof |
+| `grid.schema.describe` | `grid.discover`, `grid.read` | |
 | `grid.query.help` | `grid.discover` | |
 | `grid.search.list`, `grid.search.describe` | `grid.read` | |
 | `cares.run.inspect` | `grid.read` | One run per call |
 | `plugins.list` | `plugins.read`, `grid.read` | |
-| `grid.history.timeline` | `grid.read_history`, `grid.read` | Needs core with tap#1847 |
+| `grid.history.timeline` | `grid.read_history`, `grid.read` | Needs core 0.7.1 (tap#1847) |
 | `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
-| `grid.query`, `grid.search.run` | `grid.read` | Paged by cursor; list them only on a core with the paging change (owner rulings Q21a, Q22a) |
+| `grid.query`, `grid.search.run` | `grid.read` | Paged by cursor from core 0.7.1 (tap#1851; owner rulings Q21a, Q22a): a large result comes back a page at a time, each page but the last carrying `next_cursor` |
 
 A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
 --scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
