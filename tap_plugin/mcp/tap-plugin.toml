@@ -1,0 +1,23 @@
+manifest_version = "0"
+plugin_version = "0.1.0" # x-release-please-version
+# The real floor is the first core release carrying tap_ai.registry's `listed=` and scope_ceiling
+# (tap#1766 SC1-SC5) and tap_api's router hook and route switch (contract #2). Neither is released yet;
+# raise this to that release when it is cut.
+requires_tap = ">=0.6.9"
+slug = "mcp"
+name = "TAP MCP"
+description = "The Model Context Protocol endpoint at /api/mcp/, carrying tap_ai registry tools to OAuth-authenticated agents."
+
+# A leaf plugin: it consumes core's tap_api, tap_auth and tap_ai only, and names no other plugin's types.
+depends_on = []
+
+# The author's DECLARED crypto posture (req-tap-plugin-manifest-v0-fips; spec-fips.md declare-vs-decide).
+# Pure Python: JSON-RPC dispatch over mcp-types (pydantic). No crypto provider of its own; tokens are
+# tap_auth's.
+[fips]
+status = "compatible"
+
+[[boot.records]]
+name = "ci"
+description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in - core plus self, offline, credential-free. The consumer flips self to editable."
+sha256 = "7a0b4ebf1ed6dcfdd186cc01d679d27e6b0ab43a9ace9b290c65a249e7fd6d97"

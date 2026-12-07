@@ -1,0 +1,32 @@
+{
+  "headers": {
+    "MCP-Protocol-Version": "2025-11-25"
+  },
+  "method": "tools/call",
+  "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "tools/call",
+    "params": {
+      "arguments": {
+        "bogus": 1
+      },
+      "name": "grid.schema.describe"
+    }
+  },
+  "response": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "{\"error\":{\"code\":\"invalid_input\",\"message\":\"input fails grid.schema.describe's input schema: Additional properties are not allowed ('bogus' was unexpected)\",\"path\":[]}}",
+          "type": "text"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "revision": "2025-11-25",
+  "status": 200
+}

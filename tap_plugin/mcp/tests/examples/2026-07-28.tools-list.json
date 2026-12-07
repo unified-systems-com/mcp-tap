@@ -1,0 +1,210 @@
+{
+  "headers": {
+    "MCP-Protocol-Version": "2026-07-28",
+    "Mcp-Method": "tools/list"
+  },
+  "method": "tools/list",
+  "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "tools/list",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28"
+      }
+    }
+  },
+  "response": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "_meta": {
+        "io.modelcontextprotocol/serverInfo": {
+          "name": "tap-mcp",
+          "title": "TAP MCP",
+          "version": "0.1.0"
+        }
+      },
+      "cacheScope": "private",
+      "resultType": "complete",
+      "tools": [
+        {
+          "description": "Describe what the grid can hold. With no type: every registered node and edge type with its description and owning plugin. With a type: a node type's fields (name, JSON type, description, required), natural key, the edge types it sends and receives, and its default dimensions; or an edge type's allowed endpoints and property schema. Returns declarations, never graph data.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "description": "A node or edge type slug to describe.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "grid.schema.describe",
+          "outputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "description": "The one type asked for. Node types carry fields, identity, outbound_edge_types, inbound_edge_types and default_dimensions; edge types carry allowed_sources, allowed_targets and property_schema.",
+                "properties": {
+                  "allowed_sources": {
+                    "description": "An edge type's allowed source node types, or \"unconstrained\" when the edge type allows any node type."
+                  },
+                  "allowed_targets": {
+                    "description": "An edge type's allowed target node types, or \"unconstrained\" when the edge type allows any node type."
+                  },
+                  "default_dimensions": {
+                    "description": "Dimension values a new node of this type carries by default.",
+                    "type": "object"
+                  },
+                  "description": {
+                    "description": "What the type represents; may be empty.",
+                    "type": "string"
+                  },
+                  "fields": {
+                    "description": "A node type's declared fields.",
+                    "items": {
+                      "description": "One field.",
+                      "properties": {
+                        "description": {
+                          "description": "What the field holds; may be empty.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "Field name, as a Gryphon property path names it.",
+                          "type": "string"
+                        },
+                        "required": {
+                          "description": "Whether a create must supply it.",
+                          "type": "boolean"
+                        },
+                        "type": {
+                          "description": "The field's JSON Schema type (a string or a list of them)."
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "identity": {
+                    "description": "The type's natural-key declaration (its NATURAL_KEY): how its identity is found again, as its key fields, or keyless with the reason.",
+                    "properties": {
+                      "fields": {
+                        "description": "The key's fields.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "keyless": {
+                        "description": "True when the type declares no natural key.",
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "description": "Why the type is keyless; empty when keyed.",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "inbound_edge_types": {
+                    "description": "Edge types this node type may receive.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "kind": {
+                    "description": "Whether it is a node type or an edge type.",
+                    "enum": [
+                      "node",
+                      "edge"
+                    ],
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Display name.",
+                    "type": "string"
+                  },
+                  "outbound_edge_types": {
+                    "description": "Edge types this node type may send.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "plugin": {
+                    "description": "The plugin that registers it; empty for a core type.",
+                    "type": "string"
+                  },
+                  "property_schema": {
+                    "description": "An edge type's property JSON Schema, or null when it declares none."
+                  },
+                  "slug": {
+                    "description": "The type's slug: the label a Gryphon pattern names, e.g. (h:host).",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "slug",
+                  "kind",
+                  "name",
+                  "description",
+                  "plugin"
+                ],
+                "type": "object"
+              },
+              "types": {
+                "description": "Every registered type, when no type was asked for.",
+                "items": {
+                  "description": "One registered type.",
+                  "properties": {
+                    "description": {
+                      "description": "What the type represents; may be empty.",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "Whether it is a node type or an edge type.",
+                      "enum": [
+                        "node",
+                        "edge"
+                      ],
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "Display name.",
+                      "type": "string"
+                    },
+                    "plugin": {
+                      "description": "The plugin that registers it; empty for a core type.",
+                      "type": "string"
+                    },
+                    "slug": {
+                      "description": "The type's slug: the label a Gryphon pattern names, e.g. (h:host).",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "kind",
+                    "name",
+                    "description",
+                    "plugin"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ],
+      "ttlMs": 0
+    }
+  },
+  "revision": "2026-07-28",
+  "status": 200
+}

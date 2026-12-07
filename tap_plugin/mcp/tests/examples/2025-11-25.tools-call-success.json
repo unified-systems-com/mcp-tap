@@ -1,0 +1,488 @@
+{
+  "headers": {
+    "MCP-Protocol-Version": "2025-11-25"
+  },
+  "method": "tools/call",
+  "request": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "method": "tools/call",
+    "params": {
+      "arguments": {},
+      "name": "grid.schema.describe"
+    }
+  },
+  "response": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "{\"types\":[{\"description\":\"\",\"kind\":\"edge\",\"name\":\"CONFIGURES\",\"plugin\":\"\",\"slug\":\"CONFIGURES\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"CONSTRAINED_LINK__grid_fixtures\",\"plugin\":\"\",\"slug\":\"CONSTRAINED_LINK__grid_fixtures\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"CONTAINS_TAP_DIRECTORY\",\"plugin\":\"\",\"slug\":\"CONTAINS_TAP_DIRECTORY\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"CONTAINS_TAP_FILE\",\"plugin\":\"\",\"slug\":\"CONTAINS_TAP_FILE\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"EMITTED_PAYLOAD\",\"plugin\":\"\",\"slug\":\"EMITTED_PAYLOAD\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"FILE_CONTENTS\",\"plugin\":\"\",\"slug\":\"FILE_CONTENTS\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"HAS_ACTION_JOB\",\"plugin\":\"\",\"slug\":\"HAS_ACTION_JOB\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"HAS_COLLECTION_JOB\",\"plugin\":\"\",\"slug\":\"HAS_COLLECTION_JOB\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"HAS_EMISSION_JOB\",\"plugin\":\"\",\"slug\":\"HAS_EMISSION_JOB\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"HAS_FIRED\",\"plugin\":\"\",\"slug\":\"HAS_FIRED\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"HAS_RECEPTION_JOB\",\"plugin\":\"\",\"slug\":\"HAS_RECEPTION_JOB\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Navigates To\",\"plugin\":\"\",\"slug\":\"NAVIGATES_TO\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Nests Under\",\"plugin\":\"\",\"slug\":\"NESTS_UNDER\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Produced Batch\",\"plugin\":\"\",\"slug\":\"PRODUCED_BATCH\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"REQUIRED_SCHEMA_LINK__grid_fixtures\",\"plugin\":\"\",\"slug\":\"REQUIRED_SCHEMA_LINK__grid_fixtures\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"REVERSE_CONSTRAINED_LINK__grid_fixtures\",\"plugin\":\"\",\"slug\":\"REVERSE_CONSTRAINED_LINK__grid_fixtures\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"SCHEDULED_TARGET\",\"plugin\":\"\",\"slug\":\"SCHEDULED_TARGET\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"SCHEMA_LINK__grid_fixtures\",\"plugin\":\"\",\"slug\":\"SCHEMA_LINK__grid_fixtures\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"TRIGGERED_ACTION\",\"plugin\":\"\",\"slug\":\"TRIGGERED_ACTION\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"TRIGGERED_EMISSION\",\"plugin\":\"\",\"slug\":\"TRIGGERED_EMISSION\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"TRIGGERED_JOB\",\"plugin\":\"\",\"slug\":\"TRIGGERED_JOB\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Arrangement\",\"plugin\":\"\",\"slug\":\"USES_ARRANGEMENT\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Default Elevation\",\"plugin\":\"\",\"slug\":\"USES_DEFAULT_ELEVATION\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Elevation\",\"plugin\":\"\",\"slug\":\"USES_ELEVATION\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Layout\",\"plugin\":\"\",\"slug\":\"USES_LAYOUT\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Panel\",\"plugin\":\"\",\"slug\":\"USES_PANEL\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Projection\",\"plugin\":\"\",\"slug\":\"USES_PROJECTION\"},{\"description\":\"\",\"kind\":\"edge\",\"name\":\"Uses Search\",\"plugin\":\"\",\"slug\":\"USES_SEARCH\"},{\"description\":\"An on-grid tap_cares action: a registered unit of work that runs against the grid (req-tap-cares-action-node). Materialized only by `reconcile_action_nodes()` from what `register_action` recorded at `ready()`. Its id is assigned at create, never derived; reconcile finds it by its unique `action_registry`, and a bundle names it only through GRIFT's natural-key endpoint. An action has no arming: every one of its run configurations may run. Spec: tap_cares/specs/spec-tap-cares-action.md\",\"kind\":\"node\",\"name\":\"Action\",\"plugin\":\"\",\"slug\":\"action\"},{\"description\":\"The run record of one action run, and a run under the run convention (req-tap-cares-action-job). Its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-6). It records the code that ran, the configuration revision read, how the run was started and on whose authority, and each mutation the run announced through its context before making it: how many (`effects_recorded`) and which (`effects`, one entry per announcement, as `EmissionJob.sends` holds one per attempt). What started a run is an inbound edge (`TRIGGERED_ACTION` for a scheduled one), never a field here. Spec: tap_cares/specs/spec-tap-cares-action.md, spec-tap-cares-run.md\",\"kind\":\"node\",\"name\":\"Action Job\",\"plugin\":\"\",\"slug\":\"action_job\"},{\"description\":\"A declarative post-layout positioning rule. Arrangements reposition nodes already on the Cytoscape graph into structured formations relative to an anchor node. They are pure data \\u2014 no executable code \\u2014 and are connected to layouts via USES_ARRANGEMENT edges (hotlinks). See spec-viz-arrangement.md. TAP-IMPLEMENTS: req-viz-arrangement-model@058264396ff1/9535ff62cae4 (derivation) \\u2014 the TAP-managed entity that stores the declarative arrangement rule. TAP-IMPLEMENTS: req-viz-arrangement-definition@9a086380314a/9535ff62cae4 (derivation) \\u2014 the definition JSON shape (anchor, members, positioning, distribution) is schema-validated here via FIELD_VALIDATION_SCHEMA; the runtime executes what this model admits.\",\"kind\":\"node\",\"name\":\"arrangement\",\"plugin\":\"\",\"slug\":\"arrangement\"},{\"description\":\"A logical operation group (ingestion run, bulk update, etc.). Batch extends BaseModel, making it a first-class Entity in the TAP graph. Batches can be queried, linked, and traversed like any other entity. INTERNAL_ONLY = True: Batch is managed by dedicated batch services only. Generic service-layer CRUD verbs reject it, and FLIP stamping is suppressed to prevent self-referential provenance loops.\",\"kind\":\"node\",\"name\":\"batch\",\"plugin\":\"\",\"slug\":\"batch\"},{\"description\":\"The on-grid run record for one attempted execution of a Collector. A run under the run convention (req-tap-cares-run-collection-job): it carries `RunMixin` as `EmissionJob` does, so its states are `running`, `complete`, `failed` and `abandoned`. It is its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-5, -collection-job-1). `running` covers it from kickoff to close; a run its task has not started yet is `running` with `task_started_at` empty. A run whose task died is closed `abandoned` by the run mop-up (-collection-job-3). Created by the tap_cares orchestration service when a collector is enqueued; updated as the Django task transitions through its lifecycle. Collector module classes do not write to CollectionJob directly (req-tap-cares-collector-job-lifecycle-3) \\u2014 the runtime owns lifecycle updates. `task_result_id` is the string identifier returned by Django Tasks' `TaskResult.id` \\u2014 not a UUID. The built-in `immediate` / `dummy` backends use 32-char random strings; database-backed or third-party backends are free to choose another format. Stored as `CharField(max_length=128)` to accommodate any of them while staying index-friendly. Empty string means the task was not enqueued or enqueue raised (req-tap-cares-collector-job-model-6). Spec: tap_cares/specs/spec-tap-cares-collector.md\",\"kind\":\"node\",\"name\":\"collection_job\",\"plugin\":\"\",\"slug\":\"collection_job\"},{\"description\":\"An on-grid tap_cares collector capability. The collector_registry field stores a `scope:key` referencing a registered CollectorBase subclass. Persisting a Collector with a short key (no `:`), a malformed scope/key, or a duplicate collector_registry value all fail validation. The Python class itself is never resolved or imported at persist time \\u2014 that happens at execution time via `tap_cares.registry.get_collector`. Spec: tap_cares/specs/spec-tap-cares-collector.md\",\"kind\":\"node\",\"name\":\"collector\",\"plugin\":\"\",\"slug\":\"collector\"},{\"description\":\"First-class graph node representing a named dimension. Dimension nodes allow dimensions to participate in the graph \\u2014 they can be referenced by entity ID, queried, and connected to other entities via edges. Every Dimension instance is tagged with {\\\"tap.meta\\\": \\\"dimension\\\"} so it is always self-identifying regardless of which dimension it describes.\",\"kind\":\"node\",\"name\":\"dimension\",\"plugin\":\"\",\"slug\":\"dimension\"},{\"description\":\"A zoom-driven stage within a projection. Elevations compose Layout entities (via USES_LAYOUT) and declare double-tap navigation targets to other elevations (via NAVIGATES_TO). The runtime behavior \\u2014 zoom-threshold watching, double-tap pan-zoom, hysteresis \\u2014 is orchestrated by the projection runtime; this model is the structural entity. See spec-viz-elevation.md.\",\"kind\":\"node\",\"name\":\"elevation\",\"plugin\":\"\",\"slug\":\"elevation\"},{\"description\":\"The run record of one emitter run, and a run under the run convention (req-tap-cares-v0-emitter-2). Its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-5). Created by `run_emission`; after that the task body is its sole writer, apart from the mop-up's abandon and the late evidence `record_outcome` may add. `sends` holds one record per attempt, committed before the attempt's first byte (req-tap-cares-v0-emitter-17); no body, digest, size, secret or response body is stored (req-tap-cares-v0-emitter-13). Spec: tap_cares/specs/spec-tap-cares-v0.md (Emitters), spec-tap-cares-run.md\",\"kind\":\"node\",\"name\":\"Emission Job\",\"plugin\":\"\",\"slug\":\"emission_job\"},{\"description\":\"An on-grid tap_cares emitter capability (req-tap-cares-v0-emitter-4). Materialized only by `reconcile_emitter_nodes()` from what `register_emitter` recorded at `ready()`. Its id is assigned at create, never derived; reconcile finds it by its unique `emitter_registry`. Arming is not a field here: it lives on each of the emitter's run configurations (req-tap-cares-runconfig-emitter-arming). Spec: tap_cares/specs/spec-tap-cares-v0.md (Emitters)\",\"kind\":\"node\",\"name\":\"Emitter\",\"plugin\":\"\",\"slug\":\"emitter\"},{\"description\":\"Constrained-Source Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with typed OUTBOUND edge constraints to several target types plus self-referential edges (tests outbound edge-type + target-type validation).\",\"kind\":\"node\",\"name\":\"grid_fixtures__constrained_source\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__constrained_source\"},{\"description\":\"Constrained-Target Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with typed INBOUND edge constraints from several source types plus self-nesting (tests inbound edge-type + multi-source validation).\",\"kind\":\"node\",\"name\":\"grid_fixtures__constrained_target\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__constrained_target\"},{\"description\":\"Playground node for constructing cycles, self-loops, and multi-cycles. Identical in fields to PgNode; the cycle semantics are convention carried by the `pg_cycle_node` entity_type slug, so a scenario can target the type to set up cyclic topologies. The executor does not treat it specially. See plugins/grid_fixtures/README.md.\",\"kind\":\"node\",\"name\":\"grid_fixtures__cycle_node\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__cycle_node\"},{\"description\":\"Dual-Endpoint Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that is BOTH an edge target and an edge source (tests a node participating on both ends of typed constrained edges).\",\"kind\":\"node\",\"name\":\"grid_fixtures__dual_endpoint\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__dual_endpoint\"},{\"description\":\"Fixture node carrying a data-lane field that NO other fixture type declares. A bare, labelless `MATCH (n) WHERE n.data.type_exclusive_field = ...` must scan this type and *silently skip* every other node type \\u2014 a missing property is non-matching, not an error (`req-grid-traversal-lang-bare-match-3`). Proving that needs a field present on exactly one type: if NO type has the field the executor emits no SQL at all, and the scenario passes vacuously without distinguishing \\\"silently skipped\\\" from \\\"nothing to do\\\". That is not hypothetical. This type exists because the corpus previously borrowed `lotr__character.bio` for the job, and when the lotr plugin was retired the scenario silently went vacuous. The neutral fixture vocabulary now owns the capability it depends on, rather than borrowing it from a demo plugin that can be deleted. Deliberately does NOT join the uniform-field-surface family (see models/__init__.py) \\u2014 being the exception IS its testing purpose. See plugins/grid_fixtures/README.md.\",\"kind\":\"node\",\"name\":\"grid_fixtures__exclusive_field\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__exclusive_field\"},{\"description\":\"Playground node marked as a hub \\u2014 one node with many neighbors. Identical in fields to PgNode; the hub semantics are convention carried by the `pg_hub` entity_type slug, so a scenario can target the type to set up hub-and-spoke shapes. The executor does not treat it specially. See plugins/grid_fixtures/README.md.\",\"kind\":\"node\",\"name\":\"grid_fixtures__hub\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__hub\"},{\"description\":\"Inbound-Blocked Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that rejects ALL inbound edges (INBOUND_EDGES = []) while emitting a typed outbound edge (tests total-inbound-block validation).\",\"kind\":\"node\",\"name\":\"grid_fixtures__inbound_blocked\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__inbound_blocked\"},{\"description\":\"Playground node marked as a leaf \\u2014 a terminal in a chain. Identical in fields to PgNode; the leaf semantics are convention carried by the `pg_leaf` entity_type slug, so a scenario can target the type to set up chains and fan-outs with explicit terminals. The executor does not treat it specially. See plugins/grid_fixtures/README.md.\",\"kind\":\"node\",\"name\":\"grid_fixtures__leaf\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__leaf\"},{\"description\":\"Nesting-Container Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that nests with constrained-target nodes in both directions (tests a self/other nesting container).\",\"kind\":\"node\",\"name\":\"grid_fixtures__nesting_container\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__nesting_container\"},{\"description\":\"Generic playground node \\u2014 the default building block for Gridkin fixtures. Carries the playground typed-field set (string / int / bool / datetime / JSON) so scenarios can exercise every scalar predicate type the executor supports. Declares no edge constraints \\u2014 fixtures must be free to build any topology. See plugins/grid_fixtures/README.md.\",\"kind\":\"node\",\"name\":\"grid_fixtures__node\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__node\"},{\"description\":\"Outbound-Blocked Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that permits NO outbound edges (OUTBOUND_EDGES = []) while accepting a typed inbound edge (tests total-outbound-block validation).\",\"kind\":\"node\",\"name\":\"grid_fixtures__outbound_blocked\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__outbound_blocked\"},{\"description\":\"Peer-Group Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with self-symmetric edges plus an inbound member edge (tests symmetric self-edges + membership targets).\",\"kind\":\"node\",\"name\":\"grid_fixtures__peer_group\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__peer_group\"},{\"description\":\"Unconstrained Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with NO edge constraints \\u2014 accepts any edge in either direction (tests constraint absence).\",\"kind\":\"node\",\"name\":\"grid_fixtures__unconstrained\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__unconstrained\"},{\"description\":\"Wildcard-Referencer Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node whose outbound edge declares an edge type with NO target-type restriction (wildcard target) plus a self-referential inbound (tests wildcard-target constraint entries).\",\"kind\":\"node\",\"name\":\"grid_fixtures__wildcard_referencer\",\"plugin\":\"grid_fixtures\",\"slug\":\"grid_fixtures__wildcard_referencer\"},{\"description\":\"Instance/grid self-description: what this TAP instance is, what it's for, where it came from, and where to start. A keystone is the node a human or agent reads to understand the instance instead of being told. It is *self-describing*: it ships its context data (``context_json``) together with the JSON Schema that defines and documents that data (``context_schema_json``), so a reader gets both the values and their meaning from a single node. The creator owns the context shape; the platform owns only this envelope. Spine-resident infrastructure entity type (alongside edge/dimension/search/ batch) so instance context is plugin-independent and never de-registerable. Spec: tap_grid/specs/spec-grid-keystone.md\",\"kind\":\"node\",\"name\":\"Keystone\",\"plugin\":\"\",\"slug\":\"keystone\"},{\"description\":\"A reusable TAP viz layout entity. A Layout entity may carry a `js_file` reference (the layout_module \\u2014 the JavaScript file whose `execute(context)` the runtime invokes for broad-strokes positioning) and/or an ordered list of arrangement entity IDs (declarative polish applied after the module runs). Both are optional; layouts may use either, both, or neither. See spec-viz-layouts.md. TAP-IMPLEMENTS: req-viz-layout-artifact@dbd78fbb7bd6/2ef1551c3f83 (derivation) \\u2014 the TAP-managed layout artifact whose definition carries the file-backed module reference. TAP-IMPLEMENTS: req-viz-layout-dual-mode@c2ac6c52a142/2ef1551c3f83 (derivation) \\u2014 the dual-mode definition contract: optional js_file, optional ordered arrangements, both or neither, admitted by the definition schema. TAP-IMPLEMENTS: req-viz-arrangement-layout-hotlink@958618d0f494/2ef1551c3f83 (derivation) \\u2014 the layout-arrangements HOTLINK declaration: definition arrangements.* entries become validated USES_ARRANGEMENT edges.\",\"kind\":\"node\",\"name\":\"layout\",\"plugin\":\"\",\"slug\":\"layout\"},{\"description\":\"A routable web page that hosts one or more panels. TAP-IMPLEMENTS: req-web-nav-page-discoverable@96cdf096feac/4d8296cfd63f (derivation) \\u2014 the `discoverable` gate every browse-discovery surface (palette, chevron popovers, column view, nav index) filters on; direct visits stay open. TAP-IMPLEMENTS: req-web-nav-page-weight@c5d4e2ae150a/4d8296cfd63f (derivation) \\u2014 the signed `nav_weight` sort bias every browse-discovery surface orders by (higher floats up, alphabetical tiebreak).\",\"kind\":\"node\",\"name\":\"page\",\"plugin\":\"\",\"slug\":\"page\"},{\"description\":\"A data-display component embedded in a Page. Each Panel declares a template path (`view`), optional static assets (`js`, `css`), and a human-readable `slug` used in its HTMX URL. The HTMX endpoint is /panel/<slug>--<entity-uuid>/.\",\"kind\":\"node\",\"name\":\"panel\",\"plugin\":\"\",\"slug\":\"panel\"},{\"description\":\"A reusable TAP Viz projection \\u2014 a coherent multi-elevation visual perspective. A projection composes Elevation entities into a zoom-driven visual journey and designates a single Elevation as the landing point. Graph panels reference a projection via `USES_PROJECTION`. See `spec-viz-projection.md`. Composition is via two hotlinks: - USES_ELEVATION (ordered, exact) \\u2014 every elevation in the journey - USES_DEFAULT_ELEVATION (single, exact) \\u2014 the landing point on initial load TAP-IMPLEMENTS: req-viz-projection-artifact@97e6eb81eca2/441b72bfb265 (derivation) \\u2014 the first-class TAP Viz projection artifact. TAP-IMPLEMENTS: req-viz-projection-entity-structure@a46a83f09d44/441b72bfb265 (derivation) \\u2014 elevations-plus-default composition via the two typed hotlinks, with the cross-hotlink invariant (default must appear in elevations) enforced in validate().\",\"kind\":\"node\",\"name\":\"projection\",\"plugin\":\"\",\"slug\":\"projection\"},{\"description\":\"An on-grid tap_cares receiver: a listening endpoint (req-tap-cares-receiver-node). Materialized only by `reconcile_receiver_nodes()` from what `register_receiver` recorded at `ready()`, written as the shared receiver actor. Its id is assigned at create, never derived; reconcile finds it by its unique `receiver_registry`. The desired state and the activation binding live on the receiver's run configuration; this node carries the observed health, written by core only (`req-tap-cares-receiver-activation`): two fields apart, and `pending_reload` a third. Spec: tap_cares/specs/spec-tap-cares-receiver.md\",\"kind\":\"node\",\"name\":\"Receiver\",\"plugin\":\"\",\"slug\":\"receiver\"},{\"description\":\"The run of one receiver request that wrote to the grid (req-tap-cares-receiver-record). Opened lazily by the request's first `ctx.submit_grift`, through `open_run`, as its own owner (req-tap-cares-run-node-7), and closed when the handler returns or raises, never at the response's `close()`. Its lifecycle is written by the shared `tap_cares.receiver` actor on a lifecycle batch of its own; the request's grid writes are the bound caller's. A request that writes nothing has no job, only its log records. `recorded_effects` is the run convention's default: `results_written`, the rows its committed batches landed (owner ruling 2026-12-05, Q78a). A receiver has no `on_abort` hook, so a reception is never given an abort clean-up. Spec: tap_cares/specs/spec-tap-cares-receiver.md, spec-tap-cares-run.md\",\"kind\":\"node\",\"name\":\"Reception Job\",\"plugin\":\"\",\"slug\":\"reception_job\"},{\"description\":\"What a collector, an emitter or an action is to do on a run: one generic, history-tracked node. TAP-IMPLEMENTS: req-tap-cares-runconfig-model@40a3626605bd/59d4f490beb3 (derivation) \\u2014 the one generic configuration node every collector and emitter runs through. User-creatable on the `Schedule` precedent: every write path (the CRUD API, the editor, boot, GRIFT) is held to the same rules by the pre-commit consistency check in `tap_cares.run_configuration_consistency`, which needs the post-batch graph (the `CONFIGURES` edge lands in the same batch as a new configuration). `schema_id` and `schema_version` are stamped by that check from the component's declaration, never taken from a caller. The arming fields are written only by `arm_emitter` (req-tap-cares-runconfig-emitter-arming) and are not in the CRUD schema. Spec: tap_cares/specs/spec-tap-cares-run-configuration.md\",\"kind\":\"node\",\"name\":\"Run Configuration\",\"plugin\":\"\",\"slug\":\"run_configuration\"},{\"description\":\"An on-grid recurring policy that says \\\"run this collector when cron matches.\\\" TAP-IMPLEMENTS: req-tap-cares-scheduler-model@da4d5cabb307/8cb876715019 (derivation) \\u2014 the on-grid recurring-policy node. `Schedule` is user-creatable: writes flow through the tap_cares scheduler service for cron validation and `enabled_at` tracking, but the type is not `INTERNAL_ONLY` and may be seeded via GRIFT. Spec: tap_cares/specs/spec-tap-cares-scheduler.md\",\"kind\":\"node\",\"name\":\"schedule\",\"plugin\":\"\",\"slug\":\"schedule\"},{\"description\":\"The on-grid execution-decision record for one evaluated cron slot. TAP-IMPLEMENTS: req-tap-cares-scheduler-fire-model@3c7180cf74e0/58a65826d0d6 (derivation) \\u2014 the per-slot execution-decision record. Created in Stage 1 of the scheduler tick (slot claim, status=PENDING) and updated to a terminal status (TRIGGERED/SKIPPED/FAILED) in Stage 2. Only the scheduler subsystem may create or modify fires \\u2014 `INTERNAL_ONLY = True` (req-tap-cares-scheduler-fire-model-2). The relationship back to `Schedule` is the canonical `HAS_FIRED` edge, matching the `Collector --HAS_COLLECTION_JOB--> CollectionJob` pattern. \\\"One fire per slot\\\" is enforced by the atomic claim on `Schedule.last_schedule_fired` plus `INTERNAL_ONLY` (req-tap-cares-scheduler-dedupe-3); no denormalized `schedule` FK is needed for v0. Spec: tap_cares/specs/spec-tap-cares-scheduler.md\",\"kind\":\"node\",\"name\":\"schedule_fire\",\"plugin\":\"\",\"slug\":\"schedule_fire\"},{\"description\":\"Reusable query definition stored as a first-class grid entity. A Search encapsulates everything needed to execute a repeatable TAP query: execution mode, root type, query definition, parameter schema, return preferences, and pagination configuration. Panels and other consumers reference Search objects rather than embedding ad hoc query logic. Two execution modes in v1: - module: delegates to a registered callable via ScopedRegistry - orm: compiles a declarative JSON DSL to a read-only ORM queryset\",\"kind\":\"node\",\"name\":\"Search\",\"plugin\":\"\",\"slug\":\"search\"},{\"description\":\"A named container of held files and other directories, with at most one parent. Retiring a directory retires what it contains (`CONTAINMENT_EDGES`); the store keeps the bytes.\",\"kind\":\"node\",\"name\":\"Directory\",\"plugin\":\"\",\"slug\":\"tap_directory\"},{\"description\":\"A file TAP holds: its bytes are in the file store under this node's entity identifier. Found again by its path, which is its directory's path, a ``/`` and its name. It carries what the store returned about the bytes and nothing of the bytes themselves; what they are is recorded on a format record joined by ``FILE_CONTENTS``. TAP-IMPLEMENTS: req-tap-files-node@0719d00cb09d/f58dae9c757c (derivation) \\u2014 the one declaration of the core file type: its fields and their shapes, internal-only, found again by its path.\",\"kind\":\"node\",\"name\":\"File\",\"plugin\":\"\",\"slug\":\"tap_file\"}]}",
+          "type": "text"
+        }
+      ],
+      "structuredContent": {
+        "types": [
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "CONFIGURES",
+            "plugin": "",
+            "slug": "CONFIGURES"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "CONSTRAINED_LINK__grid_fixtures",
+            "plugin": "",
+            "slug": "CONSTRAINED_LINK__grid_fixtures"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "CONTAINS_TAP_DIRECTORY",
+            "plugin": "",
+            "slug": "CONTAINS_TAP_DIRECTORY"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "CONTAINS_TAP_FILE",
+            "plugin": "",
+            "slug": "CONTAINS_TAP_FILE"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "EMITTED_PAYLOAD",
+            "plugin": "",
+            "slug": "EMITTED_PAYLOAD"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "FILE_CONTENTS",
+            "plugin": "",
+            "slug": "FILE_CONTENTS"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "HAS_ACTION_JOB",
+            "plugin": "",
+            "slug": "HAS_ACTION_JOB"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "HAS_COLLECTION_JOB",
+            "plugin": "",
+            "slug": "HAS_COLLECTION_JOB"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "HAS_EMISSION_JOB",
+            "plugin": "",
+            "slug": "HAS_EMISSION_JOB"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "HAS_FIRED",
+            "plugin": "",
+            "slug": "HAS_FIRED"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "HAS_RECEPTION_JOB",
+            "plugin": "",
+            "slug": "HAS_RECEPTION_JOB"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Navigates To",
+            "plugin": "",
+            "slug": "NAVIGATES_TO"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Nests Under",
+            "plugin": "",
+            "slug": "NESTS_UNDER"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Produced Batch",
+            "plugin": "",
+            "slug": "PRODUCED_BATCH"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "REQUIRED_SCHEMA_LINK__grid_fixtures",
+            "plugin": "",
+            "slug": "REQUIRED_SCHEMA_LINK__grid_fixtures"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "REVERSE_CONSTRAINED_LINK__grid_fixtures",
+            "plugin": "",
+            "slug": "REVERSE_CONSTRAINED_LINK__grid_fixtures"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "SCHEDULED_TARGET",
+            "plugin": "",
+            "slug": "SCHEDULED_TARGET"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "SCHEMA_LINK__grid_fixtures",
+            "plugin": "",
+            "slug": "SCHEMA_LINK__grid_fixtures"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "TRIGGERED_ACTION",
+            "plugin": "",
+            "slug": "TRIGGERED_ACTION"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "TRIGGERED_EMISSION",
+            "plugin": "",
+            "slug": "TRIGGERED_EMISSION"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "TRIGGERED_JOB",
+            "plugin": "",
+            "slug": "TRIGGERED_JOB"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Arrangement",
+            "plugin": "",
+            "slug": "USES_ARRANGEMENT"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Default Elevation",
+            "plugin": "",
+            "slug": "USES_DEFAULT_ELEVATION"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Elevation",
+            "plugin": "",
+            "slug": "USES_ELEVATION"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Layout",
+            "plugin": "",
+            "slug": "USES_LAYOUT"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Panel",
+            "plugin": "",
+            "slug": "USES_PANEL"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Projection",
+            "plugin": "",
+            "slug": "USES_PROJECTION"
+          },
+          {
+            "description": "",
+            "kind": "edge",
+            "name": "Uses Search",
+            "plugin": "",
+            "slug": "USES_SEARCH"
+          },
+          {
+            "description": "An on-grid tap_cares action: a registered unit of work that runs against the grid (req-tap-cares-action-node). Materialized only by `reconcile_action_nodes()` from what `register_action` recorded at `ready()`. Its id is assigned at create, never derived; reconcile finds it by its unique `action_registry`, and a bundle names it only through GRIFT's natural-key endpoint. An action has no arming: every one of its run configurations may run. Spec: tap_cares/specs/spec-tap-cares-action.md",
+            "kind": "node",
+            "name": "Action",
+            "plugin": "",
+            "slug": "action"
+          },
+          {
+            "description": "The run record of one action run, and a run under the run convention (req-tap-cares-action-job). Its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-6). It records the code that ran, the configuration revision read, how the run was started and on whose authority, and each mutation the run announced through its context before making it: how many (`effects_recorded`) and which (`effects`, one entry per announcement, as `EmissionJob.sends` holds one per attempt). What started a run is an inbound edge (`TRIGGERED_ACTION` for a scheduled one), never a field here. Spec: tap_cares/specs/spec-tap-cares-action.md, spec-tap-cares-run.md",
+            "kind": "node",
+            "name": "Action Job",
+            "plugin": "",
+            "slug": "action_job"
+          },
+          {
+            "description": "A declarative post-layout positioning rule. Arrangements reposition nodes already on the Cytoscape graph into structured formations relative to an anchor node. They are pure data \u2014 no executable code \u2014 and are connected to layouts via USES_ARRANGEMENT edges (hotlinks). See spec-viz-arrangement.md. TAP-IMPLEMENTS: req-viz-arrangement-model@058264396ff1/9535ff62cae4 (derivation) \u2014 the TAP-managed entity that stores the declarative arrangement rule. TAP-IMPLEMENTS: req-viz-arrangement-definition@9a086380314a/9535ff62cae4 (derivation) \u2014 the definition JSON shape (anchor, members, positioning, distribution) is schema-validated here via FIELD_VALIDATION_SCHEMA; the runtime executes what this model admits.",
+            "kind": "node",
+            "name": "arrangement",
+            "plugin": "",
+            "slug": "arrangement"
+          },
+          {
+            "description": "A logical operation group (ingestion run, bulk update, etc.). Batch extends BaseModel, making it a first-class Entity in the TAP graph. Batches can be queried, linked, and traversed like any other entity. INTERNAL_ONLY = True: Batch is managed by dedicated batch services only. Generic service-layer CRUD verbs reject it, and FLIP stamping is suppressed to prevent self-referential provenance loops.",
+            "kind": "node",
+            "name": "batch",
+            "plugin": "",
+            "slug": "batch"
+          },
+          {
+            "description": "The on-grid run record for one attempted execution of a Collector. A run under the run convention (req-tap-cares-run-collection-job): it carries `RunMixin` as `EmissionJob` does, so its states are `running`, `complete`, `failed` and `abandoned`. It is its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-5, -collection-job-1). `running` covers it from kickoff to close; a run its task has not started yet is `running` with `task_started_at` empty. A run whose task died is closed `abandoned` by the run mop-up (-collection-job-3). Created by the tap_cares orchestration service when a collector is enqueued; updated as the Django task transitions through its lifecycle. Collector module classes do not write to CollectionJob directly (req-tap-cares-collector-job-lifecycle-3) \u2014 the runtime owns lifecycle updates. `task_result_id` is the string identifier returned by Django Tasks' `TaskResult.id` \u2014 not a UUID. The built-in `immediate` / `dummy` backends use 32-char random strings; database-backed or third-party backends are free to choose another format. Stored as `CharField(max_length=128)` to accommodate any of them while staying index-friendly. Empty string means the task was not enqueued or enqueue raised (req-tap-cares-collector-job-model-6). Spec: tap_cares/specs/spec-tap-cares-collector.md",
+            "kind": "node",
+            "name": "collection_job",
+            "plugin": "",
+            "slug": "collection_job"
+          },
+          {
+            "description": "An on-grid tap_cares collector capability. The collector_registry field stores a `scope:key` referencing a registered CollectorBase subclass. Persisting a Collector with a short key (no `:`), a malformed scope/key, or a duplicate collector_registry value all fail validation. The Python class itself is never resolved or imported at persist time \u2014 that happens at execution time via `tap_cares.registry.get_collector`. Spec: tap_cares/specs/spec-tap-cares-collector.md",
+            "kind": "node",
+            "name": "collector",
+            "plugin": "",
+            "slug": "collector"
+          },
+          {
+            "description": "First-class graph node representing a named dimension. Dimension nodes allow dimensions to participate in the graph \u2014 they can be referenced by entity ID, queried, and connected to other entities via edges. Every Dimension instance is tagged with {\"tap.meta\": \"dimension\"} so it is always self-identifying regardless of which dimension it describes.",
+            "kind": "node",
+            "name": "dimension",
+            "plugin": "",
+            "slug": "dimension"
+          },
+          {
+            "description": "A zoom-driven stage within a projection. Elevations compose Layout entities (via USES_LAYOUT) and declare double-tap navigation targets to other elevations (via NAVIGATES_TO). The runtime behavior \u2014 zoom-threshold watching, double-tap pan-zoom, hysteresis \u2014 is orchestrated by the projection runtime; this model is the structural entity. See spec-viz-elevation.md.",
+            "kind": "node",
+            "name": "elevation",
+            "plugin": "",
+            "slug": "elevation"
+          },
+          {
+            "description": "The run record of one emitter run, and a run under the run convention (req-tap-cares-v0-emitter-2). Its own owner job: `owner_job_id` is its entity id, written in the same create (req-tap-cares-run-node-5). Created by `run_emission`; after that the task body is its sole writer, apart from the mop-up's abandon and the late evidence `record_outcome` may add. `sends` holds one record per attempt, committed before the attempt's first byte (req-tap-cares-v0-emitter-17); no body, digest, size, secret or response body is stored (req-tap-cares-v0-emitter-13). Spec: tap_cares/specs/spec-tap-cares-v0.md (Emitters), spec-tap-cares-run.md",
+            "kind": "node",
+            "name": "Emission Job",
+            "plugin": "",
+            "slug": "emission_job"
+          },
+          {
+            "description": "An on-grid tap_cares emitter capability (req-tap-cares-v0-emitter-4). Materialized only by `reconcile_emitter_nodes()` from what `register_emitter` recorded at `ready()`. Its id is assigned at create, never derived; reconcile finds it by its unique `emitter_registry`. Arming is not a field here: it lives on each of the emitter's run configurations (req-tap-cares-runconfig-emitter-arming). Spec: tap_cares/specs/spec-tap-cares-v0.md (Emitters)",
+            "kind": "node",
+            "name": "Emitter",
+            "plugin": "",
+            "slug": "emitter"
+          },
+          {
+            "description": "Constrained-Source Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with typed OUTBOUND edge constraints to several target types plus self-referential edges (tests outbound edge-type + target-type validation).",
+            "kind": "node",
+            "name": "grid_fixtures__constrained_source",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__constrained_source"
+          },
+          {
+            "description": "Constrained-Target Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with typed INBOUND edge constraints from several source types plus self-nesting (tests inbound edge-type + multi-source validation).",
+            "kind": "node",
+            "name": "grid_fixtures__constrained_target",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__constrained_target"
+          },
+          {
+            "description": "Playground node for constructing cycles, self-loops, and multi-cycles. Identical in fields to PgNode; the cycle semantics are convention carried by the `pg_cycle_node` entity_type slug, so a scenario can target the type to set up cyclic topologies. The executor does not treat it specially. See plugins/grid_fixtures/README.md.",
+            "kind": "node",
+            "name": "grid_fixtures__cycle_node",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__cycle_node"
+          },
+          {
+            "description": "Dual-Endpoint Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that is BOTH an edge target and an edge source (tests a node participating on both ends of typed constrained edges).",
+            "kind": "node",
+            "name": "grid_fixtures__dual_endpoint",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__dual_endpoint"
+          },
+          {
+            "description": "Fixture node carrying a data-lane field that NO other fixture type declares. A bare, labelless `MATCH (n) WHERE n.data.type_exclusive_field = ...` must scan this type and *silently skip* every other node type \u2014 a missing property is non-matching, not an error (`req-grid-traversal-lang-bare-match-3`). Proving that needs a field present on exactly one type: if NO type has the field the executor emits no SQL at all, and the scenario passes vacuously without distinguishing \"silently skipped\" from \"nothing to do\". That is not hypothetical. This type exists because the corpus previously borrowed `lotr__character.bio` for the job, and when the lotr plugin was retired the scenario silently went vacuous. The neutral fixture vocabulary now owns the capability it depends on, rather than borrowing it from a demo plugin that can be deleted. Deliberately does NOT join the uniform-field-surface family (see models/__init__.py) \u2014 being the exception IS its testing purpose. See plugins/grid_fixtures/README.md.",
+            "kind": "node",
+            "name": "grid_fixtures__exclusive_field",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__exclusive_field"
+          },
+          {
+            "description": "Playground node marked as a hub \u2014 one node with many neighbors. Identical in fields to PgNode; the hub semantics are convention carried by the `pg_hub` entity_type slug, so a scenario can target the type to set up hub-and-spoke shapes. The executor does not treat it specially. See plugins/grid_fixtures/README.md.",
+            "kind": "node",
+            "name": "grid_fixtures__hub",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__hub"
+          },
+          {
+            "description": "Inbound-Blocked Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that rejects ALL inbound edges (INBOUND_EDGES = []) while emitting a typed outbound edge (tests total-inbound-block validation).",
+            "kind": "node",
+            "name": "grid_fixtures__inbound_blocked",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__inbound_blocked"
+          },
+          {
+            "description": "Playground node marked as a leaf \u2014 a terminal in a chain. Identical in fields to PgNode; the leaf semantics are convention carried by the `pg_leaf` entity_type slug, so a scenario can target the type to set up chains and fan-outs with explicit terminals. The executor does not treat it specially. See plugins/grid_fixtures/README.md.",
+            "kind": "node",
+            "name": "grid_fixtures__leaf",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__leaf"
+          },
+          {
+            "description": "Nesting-Container Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that nests with constrained-target nodes in both directions (tests a self/other nesting container).",
+            "kind": "node",
+            "name": "grid_fixtures__nesting_container",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__nesting_container"
+          },
+          {
+            "description": "Generic playground node \u2014 the default building block for Gridkin fixtures. Carries the playground typed-field set (string / int / bool / datetime / JSON) so scenarios can exercise every scalar predicate type the executor supports. Declares no edge constraints \u2014 fixtures must be free to build any topology. See plugins/grid_fixtures/README.md.",
+            "kind": "node",
+            "name": "grid_fixtures__node",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__node"
+          },
+          {
+            "description": "Outbound-Blocked Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node that permits NO outbound edges (OUTBOUND_EDGES = []) while accepting a typed inbound edge (tests total-outbound-block validation).",
+            "kind": "node",
+            "name": "grid_fixtures__outbound_blocked",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__outbound_blocked"
+          },
+          {
+            "description": "Peer-Group Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with self-symmetric edges plus an inbound member edge (tests symmetric self-edges + membership targets).",
+            "kind": "node",
+            "name": "grid_fixtures__peer_group",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__peer_group"
+          },
+          {
+            "description": "Unconstrained Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node with NO edge constraints \u2014 accepts any edge in either direction (tests constraint absence).",
+            "kind": "node",
+            "name": "grid_fixtures__unconstrained",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__unconstrained"
+          },
+          {
+            "description": "Wildcard-Referencer Fixture Node for exercising TAP grid edge-constraint behavior. See plugins/grid_fixtures/README.md. Fixture node whose outbound edge declares an edge type with NO target-type restriction (wildcard target) plus a self-referential inbound (tests wildcard-target constraint entries).",
+            "kind": "node",
+            "name": "grid_fixtures__wildcard_referencer",
+            "plugin": "grid_fixtures",
+            "slug": "grid_fixtures__wildcard_referencer"
+          },
+          {
+            "description": "Instance/grid self-description: what this TAP instance is, what it's for, where it came from, and where to start. A keystone is the node a human or agent reads to understand the instance instead of being told. It is *self-describing*: it ships its context data (``context_json``) together with the JSON Schema that defines and documents that data (``context_schema_json``), so a reader gets both the values and their meaning from a single node. The creator owns the context shape; the platform owns only this envelope. Spine-resident infrastructure entity type (alongside edge/dimension/search/ batch) so instance context is plugin-independent and never de-registerable. Spec: tap_grid/specs/spec-grid-keystone.md",
+            "kind": "node",
+            "name": "Keystone",
+            "plugin": "",
+            "slug": "keystone"
+          },
+          {
+            "description": "A reusable TAP viz layout entity. A Layout entity may carry a `js_file` reference (the layout_module \u2014 the JavaScript file whose `execute(context)` the runtime invokes for broad-strokes positioning) and/or an ordered list of arrangement entity IDs (declarative polish applied after the module runs). Both are optional; layouts may use either, both, or neither. See spec-viz-layouts.md. TAP-IMPLEMENTS: req-viz-layout-artifact@dbd78fbb7bd6/2ef1551c3f83 (derivation) \u2014 the TAP-managed layout artifact whose definition carries the file-backed module reference. TAP-IMPLEMENTS: req-viz-layout-dual-mode@c2ac6c52a142/2ef1551c3f83 (derivation) \u2014 the dual-mode definition contract: optional js_file, optional ordered arrangements, both or neither, admitted by the definition schema. TAP-IMPLEMENTS: req-viz-arrangement-layout-hotlink@958618d0f494/2ef1551c3f83 (derivation) \u2014 the layout-arrangements HOTLINK declaration: definition arrangements.* entries become validated USES_ARRANGEMENT edges.",
+            "kind": "node",
+            "name": "layout",
+            "plugin": "",
+            "slug": "layout"
+          },
+          {
+            "description": "A routable web page that hosts one or more panels. TAP-IMPLEMENTS: req-web-nav-page-discoverable@96cdf096feac/4d8296cfd63f (derivation) \u2014 the `discoverable` gate every browse-discovery surface (palette, chevron popovers, column view, nav index) filters on; direct visits stay open. TAP-IMPLEMENTS: req-web-nav-page-weight@c5d4e2ae150a/4d8296cfd63f (derivation) \u2014 the signed `nav_weight` sort bias every browse-discovery surface orders by (higher floats up, alphabetical tiebreak).",
+            "kind": "node",
+            "name": "page",
+            "plugin": "",
+            "slug": "page"
+          },
+          {
+            "description": "A data-display component embedded in a Page. Each Panel declares a template path (`view`), optional static assets (`js`, `css`), and a human-readable `slug` used in its HTMX URL. The HTMX endpoint is /panel/<slug>--<entity-uuid>/.",
+            "kind": "node",
+            "name": "panel",
+            "plugin": "",
+            "slug": "panel"
+          },
+          {
+            "description": "A reusable TAP Viz projection \u2014 a coherent multi-elevation visual perspective. A projection composes Elevation entities into a zoom-driven visual journey and designates a single Elevation as the landing point. Graph panels reference a projection via `USES_PROJECTION`. See `spec-viz-projection.md`. Composition is via two hotlinks: - USES_ELEVATION (ordered, exact) \u2014 every elevation in the journey - USES_DEFAULT_ELEVATION (single, exact) \u2014 the landing point on initial load TAP-IMPLEMENTS: req-viz-projection-artifact@97e6eb81eca2/441b72bfb265 (derivation) \u2014 the first-class TAP Viz projection artifact. TAP-IMPLEMENTS: req-viz-projection-entity-structure@a46a83f09d44/441b72bfb265 (derivation) \u2014 elevations-plus-default composition via the two typed hotlinks, with the cross-hotlink invariant (default must appear in elevations) enforced in validate().",
+            "kind": "node",
+            "name": "projection",
+            "plugin": "",
+            "slug": "projection"
+          },
+          {
+            "description": "An on-grid tap_cares receiver: a listening endpoint (req-tap-cares-receiver-node). Materialized only by `reconcile_receiver_nodes()` from what `register_receiver` recorded at `ready()`, written as the shared receiver actor. Its id is assigned at create, never derived; reconcile finds it by its unique `receiver_registry`. The desired state and the activation binding live on the receiver's run configuration; this node carries the observed health, written by core only (`req-tap-cares-receiver-activation`): two fields apart, and `pending_reload` a third. Spec: tap_cares/specs/spec-tap-cares-receiver.md",
+            "kind": "node",
+            "name": "Receiver",
+            "plugin": "",
+            "slug": "receiver"
+          },
+          {
+            "description": "The run of one receiver request that wrote to the grid (req-tap-cares-receiver-record). Opened lazily by the request's first `ctx.submit_grift`, through `open_run`, as its own owner (req-tap-cares-run-node-7), and closed when the handler returns or raises, never at the response's `close()`. Its lifecycle is written by the shared `tap_cares.receiver` actor on a lifecycle batch of its own; the request's grid writes are the bound caller's. A request that writes nothing has no job, only its log records. `recorded_effects` is the run convention's default: `results_written`, the rows its committed batches landed (owner ruling 2026-12-05, Q78a). A receiver has no `on_abort` hook, so a reception is never given an abort clean-up. Spec: tap_cares/specs/spec-tap-cares-receiver.md, spec-tap-cares-run.md",
+            "kind": "node",
+            "name": "Reception Job",
+            "plugin": "",
+            "slug": "reception_job"
+          },
+          {
+            "description": "What a collector, an emitter or an action is to do on a run: one generic, history-tracked node. TAP-IMPLEMENTS: req-tap-cares-runconfig-model@40a3626605bd/59d4f490beb3 (derivation) \u2014 the one generic configuration node every collector and emitter runs through. User-creatable on the `Schedule` precedent: every write path (the CRUD API, the editor, boot, GRIFT) is held to the same rules by the pre-commit consistency check in `tap_cares.run_configuration_consistency`, which needs the post-batch graph (the `CONFIGURES` edge lands in the same batch as a new configuration). `schema_id` and `schema_version` are stamped by that check from the component's declaration, never taken from a caller. The arming fields are written only by `arm_emitter` (req-tap-cares-runconfig-emitter-arming) and are not in the CRUD schema. Spec: tap_cares/specs/spec-tap-cares-run-configuration.md",
+            "kind": "node",
+            "name": "Run Configuration",
+            "plugin": "",
+            "slug": "run_configuration"
+          },
+          {
+            "description": "An on-grid recurring policy that says \"run this collector when cron matches.\" TAP-IMPLEMENTS: req-tap-cares-scheduler-model@da4d5cabb307/8cb876715019 (derivation) \u2014 the on-grid recurring-policy node. `Schedule` is user-creatable: writes flow through the tap_cares scheduler service for cron validation and `enabled_at` tracking, but the type is not `INTERNAL_ONLY` and may be seeded via GRIFT. Spec: tap_cares/specs/spec-tap-cares-scheduler.md",
+            "kind": "node",
+            "name": "schedule",
+            "plugin": "",
+            "slug": "schedule"
+          },
+          {
+            "description": "The on-grid execution-decision record for one evaluated cron slot. TAP-IMPLEMENTS: req-tap-cares-scheduler-fire-model@3c7180cf74e0/58a65826d0d6 (derivation) \u2014 the per-slot execution-decision record. Created in Stage 1 of the scheduler tick (slot claim, status=PENDING) and updated to a terminal status (TRIGGERED/SKIPPED/FAILED) in Stage 2. Only the scheduler subsystem may create or modify fires \u2014 `INTERNAL_ONLY = True` (req-tap-cares-scheduler-fire-model-2). The relationship back to `Schedule` is the canonical `HAS_FIRED` edge, matching the `Collector --HAS_COLLECTION_JOB--> CollectionJob` pattern. \"One fire per slot\" is enforced by the atomic claim on `Schedule.last_schedule_fired` plus `INTERNAL_ONLY` (req-tap-cares-scheduler-dedupe-3); no denormalized `schedule` FK is needed for v0. Spec: tap_cares/specs/spec-tap-cares-scheduler.md",
+            "kind": "node",
+            "name": "schedule_fire",
+            "plugin": "",
+            "slug": "schedule_fire"
+          },
+          {
+            "description": "Reusable query definition stored as a first-class grid entity. A Search encapsulates everything needed to execute a repeatable TAP query: execution mode, root type, query definition, parameter schema, return preferences, and pagination configuration. Panels and other consumers reference Search objects rather than embedding ad hoc query logic. Two execution modes in v1: - module: delegates to a registered callable via ScopedRegistry - orm: compiles a declarative JSON DSL to a read-only ORM queryset",
+            "kind": "node",
+            "name": "Search",
+            "plugin": "",
+            "slug": "search"
+          },
+          {
+            "description": "A named container of held files and other directories, with at most one parent. Retiring a directory retires what it contains (`CONTAINMENT_EDGES`); the store keeps the bytes.",
+            "kind": "node",
+            "name": "Directory",
+            "plugin": "",
+            "slug": "tap_directory"
+          },
+          {
+            "description": "A file TAP holds: its bytes are in the file store under this node's entity identifier. Found again by its path, which is its directory's path, a ``/`` and its name. It carries what the store returned about the bytes and nothing of the bytes themselves; what they are is recorded on a format record joined by ``FILE_CONTENTS``. TAP-IMPLEMENTS: req-tap-files-node@0719d00cb09d/f58dae9c757c (derivation) \u2014 the one declaration of the core file type: its fields and their shapes, internal-only, found again by its path.",
+            "kind": "node",
+            "name": "File",
+            "plugin": "",
+            "slug": "tap_file"
+          }
+        ]
+      }
+    }
+  },
+  "revision": "2025-11-25",
+  "status": 200
+}

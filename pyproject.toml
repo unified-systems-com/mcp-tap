@@ -1,0 +1,49 @@
+# TAP MCP plugin: package-mode distribution, standalone from the first commit.
+#
+# Identity chain (pre-boot conformance gate enforces agreement):
+#   slug             = "mcp"
+#   distribution     = "mcp-tap"                (the -tap convention)
+#   import namespace = "tap_plugin.mcp"         (PEP 420: no tap_plugin/__init__.py)
+#   entry-point key  = "mcp"                    (== slug)
+#
+# Spec: specs/spec-mcp-v0.md.
+[project]
+name = "mcp-tap"
+description = "TAP MCP plugin: the Model Context Protocol endpoint at /api/mcp/, carrying tap_ai registry tools to OAuth-authenticated agents."
+requires-python = ">=3.14"
+dynamic = ["version"]
+
+# Tier-0 dependencies (req-tap-plugin-arch-dependencies-1). `mcp-types` carries the JSON-RPC envelopes,
+# error codes, version registry and per-revision validators; it requires only pydantic and
+# typing-extensions, both already in TAP's lock, and never imports the `mcp` SDK (req-mcp-protocol;
+# owner ruling Q6). Pinned exactly, as the spec requires.
+dependencies = [
+    "mcp-types==2.3.0",
+]
+
+[project.entry-points."tap.plugins"]
+mcp = "tap_plugin.mcp.apps:McpConfig"
+
+# Developer-mode deps: the plugin's OWN dev closure (req-tap-plugin-arch-dev-deps); PEP 735,
+# never installed by boot, never in the wheel.
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "factory-boy>=3.3",
+]
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+# VCS-derived PEP 440 version (req-tap-plugin-arch-versioning-1); no hand-maintained field.
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+fallback_version = "0.0.0"
+
+# PEP 420 namespace build: ship tap_plugin/mcp/* with no tap_plugin/__init__.py.
+[tool.hatch.build.targets.wheel]
+only-include = ["tap_plugin/mcp"]
