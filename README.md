@@ -40,9 +40,9 @@ scopes are what its token carries.
 | `plugins.list` | `plugins.read`, `grid.read` | |
 | `grid.history.timeline` | `grid.read_history`, `grid.read` | Needs core 0.7.1 (tap#1847) |
 | `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
-| `grid.query`, `grid.search.run` | `grid.read` | Paged by cursor from core 0.7.1 (tap#1851; owner rulings Q21a, Q22a): a large result comes back a page at a time, each page but the last carrying `next_cursor` |
+| `grid.query`, `grid.search.run` | `grid.read` | List them only on core 0.7.1 or later: they page by cursor from there (tap#1851; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor`. This plugin's floor is 0.7.0, where they do not page |
 
-A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
+A dev or proof install on core 0.7.1 or later that lists all of them registers its client with `--scope grid.read --scope grid.discover
 --scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
 request: none queues work (tap#1804).
 
