@@ -4,4 +4,50 @@ The TAP MCP plugin (slug `mcp`). It serves the Model Context Protocol at `POST /
 instance, carrying the read tools of TAP's `tap_ai` registry to agents (Claude Code first) that
 authenticate with an OAuth bearer token issued by TAP itself.
 
-Status: specification in progress (`specs/spec-mcp-v0.md`, arriving by PR). There is no code yet.
+Read first: `specs/spec-mcp-v0.md`. The code is in `tap_plugin/mcp/`:
+
+- `api.py`: the one route and its check order (switch, method, credential, configuration, ceiling, `Origin`, body);
+- `protocol.py`: parsing, revision selection (2026-07-28 and 2025-11-25), header checks, dispatch, outgoing validation;
+- `tools.py`: listing and calling through `tap_ai.registry`, and the mapping to MCP results;
+- `configuration.py` and `settings.py`: the required `tools` and `allowed_origins` settings, read live.
+
+What lives elsewhere: tokens, the credential middleware and the failed-auth record are `tap_auth`'s; the mount
+and the on/off switch are `tap_api`'s; the settings' storage (the `mcp` Receiver node and the RunConfiguration that
+CONFIGURES it) and their live read are `tap_cares`'; every tool, its bounds and the per-call record are `tap_ai`'s.
+
+Status: v0 route built on core's real mount, switch and route settings (tap#1807, tap#1816). The tests run the
+plugin as an installed app; the one stub left in them is `tap_auth`'s resolved bearer credential. The real-client
+proof passed on a dev stack on 2026-12-07: Claude Code signed in through TAP's OAuth and called
+`grid.schema.describe` over `/api/mcp/`, recorded as `tap_ai.tool_call` with adapter `mcp`. Conformance CI is not
+yet built.
+
+## Which tools to list
+
+The route serves only the tools its `tools` setting names, and a call also needs the human to hold, and the token to
+cover, every capability the tool declares (tap#1847 makes each tool declare its whole set). Register the OAuth client
+with a `--scope` for each capability the listed tools need: Claude Code sends no `scope`, so the client's default
+scopes are what its token carries.
+
+| Tool | Capabilities (scopes) | Notes |
+| --- | --- | --- |
+| `grid.schema.describe` | `grid.discover`, `grid.read` | Listed in the first proof |
+| `grid.query.help` | `grid.discover` | |
+| `grid.search.list`, `grid.search.describe` | `grid.read` | |
+| `cares.run.inspect` | `grid.read` | One run per call |
+| `plugins.list` | `plugins.read`, `grid.read` | |
+| `grid.history.timeline` | `grid.read_history`, `grid.read` | Needs core with tap#1847 |
+| `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
+| `grid.query`, `grid.search.run` | `grid.read` | Paged by cursor; list them only on a core with the paging change (owner rulings Q21a, Q22a) |
+
+A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
+--scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
+request: none queues work (tap#1804).
+
+Running the tests in a dev stack: the plugin must be an installed app, so name it in `TAP_PLUGINS` and put the
+checkout (and `mcp-types`, if the venv lacks it) on `PYTHONPATH`:
+
+```sh
+scripts/dc exec -T -e TAP_PLUGINS=tap_plugin.mcp.apps.McpConfig \
+  -e PYTHONPATH=/app/_dev-plugins/mcp:/tmp/mcpdeps web \
+  uv run --no-sync pytest -n0 /app/_dev-plugins/mcp/tap_plugin/mcp/tests
+```
