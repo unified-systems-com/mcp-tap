@@ -17,6 +17,7 @@ from tap_plugin.mcp.tests.support import (
     ECHO,
     NEEDS_WRITE,
     READER_SCOPES,
+    SETTINGS_READ_AS_CALLER,
     UNLISTED,
     Ran,
     payload,
@@ -24,11 +25,13 @@ from tap_plugin.mcp.tests.support import (
 )
 
 from tap_ai import audit, registry
+from tap_ai.registry import Tool, ToolClass, ToolResult
 
 pytestmark = pytest.mark.django_db
 
 BOTH = pytest.mark.parametrize("revision", [MODERN, LEGACY])
 EXAMPLES = Path(__file__).resolve().parent / "examples"
+NESTED = "mcp_test.nested"  # declares grid.read; its body asks for grid.discover
 
 
 def _listed(response: Any) -> list[str]:
@@ -57,6 +60,7 @@ class TestListingIsTheIntersection:
         assert payload(response)["result"]["structuredContent"] == {"word": "hi"}
         assert ran.names == [ECHO]
 
+    @SETTINGS_READ_AS_CALLER
     @BOTH
     def test_nothing_without_delegate(self, viewer: Any, revision: str) -> None:
         response = rpc(viewer, "tools/list", revision=revision)
@@ -82,9 +86,10 @@ def test_step_up_is_named(reader: Any, revision: str, caplog: pytest.LogCaptureF
 
 
 @pytest.mark.spec("req-mcp-tools-5")
+@SETTINGS_READ_AS_CALLER
 @BOTH
-def test_delegate_gate_before_any_name(viewer: Any, revision: str, ran: Ran, saved: Any) -> None:
-    saved.value = {"tools": [DESCRIBE, ECHO], "allowed_origins": []}
+def test_delegate_gate_before_any_name(viewer: Any, revision: str, ran: Ran, route_config: Any) -> None:
+    route_config.value = {"tools": [DESCRIBE, ECHO], "allowed_origins": []}
     answers = []
     for name in (ECHO, DESCRIBE, UNLISTED, "no.such.tool"):
         response = rpc(viewer, "tools/call", {"name": name, "arguments": {}}, revision=revision)
@@ -126,6 +131,7 @@ class TestCeilingRequired:
         assert ran.names == []
         assert _records(caplog) == []
 
+    @SETTINGS_READ_AS_CALLER
     def test_empty_ceiling_lists_nothing(self, reader: Any) -> None:
         assert _listed(rpc(reader, "tools/list", scopes=())) == []
 
@@ -169,6 +175,61 @@ class TestResultsAreMcpResults:
         result = payload(rpc(reader, "tools/call", {"name": ECHO, "arguments": {"word": "hi"}}))["result"]
         assert result["isError"] is True
         assert json.loads(result["content"][0]["text"])["error"]["code"] == "result_too_large"
+
+    @BOTH
+    def test_undeclared_nested_capability_is_is_error_not_step_up(
+        self, reader: Any, revision: str, route_config: Any, ran: Ran
+    ) -> None:
+        """tap#1816: a ScopeDenied inside a tool is ``execution_failed`` (a declaration defect), never a step-up.
+
+        The tool declares ``grid.read``; its body asks for ``grid.discover``, which the human holds and the token's
+        ceiling leaves out. The registry answers ``execution_failed`` naming the undeclared capability, and the
+        route carries it as an ``isError: true`` result, not a JSON-RPC error and not a ``403`` challenge.
+        """
+        from django.apps import apps
+
+        from tap_auth.enforcement import authorized
+        from tap_grid.caller_context import get_caller_context
+
+        def nested(inputs: dict[str, Any]) -> ToolResult:
+            ran.names.append(NESTED)
+            with authorized(get_caller_context(), "grid.discover", operation="mcp_test.nested"):
+                return ToolResult(output={"ok": True})
+
+        registry.register(
+            Tool(
+                name=NESTED,
+                description="A throwaway tool whose body needs a capability it does not declare.",
+                input_schema={"type": "object", "additionalProperties": False, "properties": {}},
+                output_schema={
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["ok"],
+                    "properties": {"ok": {"type": "boolean", "description": "Always true."}},
+                },
+                capability="grid.read",
+                tool_class=ToolClass.READ,
+                fn=nested,
+            ),
+            app=apps.get_app_config("tap_ai"),
+        )
+        route_config.value = {"tools": [NESTED], "allowed_origins": []}
+        response = rpc(
+            reader, "tools/call", {"name": NESTED, "arguments": {}}, revision=revision, scopes=("grid.read",)
+        )
+        assert response.status_code == 200
+        assert not response.has_header("WWW-Authenticate")
+        body = payload(response)
+        assert "error" not in body
+        result = body["result"]
+        assert result["isError"] is True
+        assert "structuredContent" not in result
+        (block,) = result["content"]
+        error = json.loads(block["text"])["error"]
+        assert error["code"] == "execution_failed"
+        assert error["undeclared_capability"] == "grid.discover"
+        assert ran.names == [NESTED]
+        validate_server_result("tools/call", revision, result)
 
     @pytest.mark.parametrize("path", sorted(EXAMPLES.glob("*.json")), ids=lambda p: p.name)
     def test_examples_are_valid_results(self, path: Path) -> None:

@@ -1,17 +1,22 @@
 """The route's live operator settings, read on every request (req-mcp-configuration).
 
-:func:`current_settings` is the one reader. It returns ``None`` when there is no configuration or the stored one
-fails :data:`tap_plugin.mcp.configuration.CONFIG_SCHEMA`; the route then answers exactly as the switch-off
-answer (``404``). It never falls back to an empty or default list.
+:func:`current_settings` is the one reader. The settings are the one live ``RunConfiguration`` that CONFIGURES
+the ``mcp`` Receiver node, read through core's :func:`tap_cares.receivers.nodes.route_settings` on each call,
+with no cache, so an edit takes effect on the next request (req-mcp-configuration-3). Core validates the stored
+settings against :data:`tap_plugin.mcp.configuration.CONFIG_SCHEMA` (declared by
+:class:`~tap_plugin.mcp.configuration.RouteSettings`) on that read, and answers ``None`` when there is no node,
+not exactly one live configuration, settings that fail the schema, or any read fault. The route then answers
+exactly as the switch-off answer (``404``) before dispatch (req-mcp-configuration-4). Nothing here falls back to
+an empty or default list.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Final
 
-from tap_plugin.mcp import configuration
+#: The app label of this plugin's ``tap_api`` mount, ``/api/mcp/``, and so of its Receiver node.
+API_LABEL: Final = "mcp"
 
 
 @dataclass(frozen=True)
@@ -22,21 +27,11 @@ class Settings:
     allowed_origins: tuple[str, ...]
 
 
-def stored_configuration() -> Mapping[str, Any] | None:
-    """The raw stored configuration, or ``None`` when none is saved.
-
-    STUB until tap-api Q7 lands (``req-tap-api-route-switch-5``): the configuration will be the
-    ``RunConfiguration`` whose ``CONFIGURES`` edge points at the ``mcp`` Receiver node that ``tap_api`` keeps for
-    the ``/api/mcp/`` mount, read live here on each call, with no cache. Until that storage exists there is
-    nothing to read, so this answers ``None`` and the route fails closed (``404``) and its preflight refuses.
-    Tests replace this function.
-    """
-    return None
-
-
 def current_settings() -> Settings | None:
-    """The settings for this request, or ``None`` when none are saved or the saved ones fail the schema."""
-    raw = stored_configuration()
-    if raw is None or configuration.schema_errors(raw):
+    """The settings for this request, or ``None`` when core reads no valid configuration for the route."""
+    from tap_cares.receivers.nodes import route_settings
+
+    raw = route_settings(API_LABEL)
+    if raw is None:
         return None
     return Settings(tools=tuple(raw["tools"]), allowed_origins=tuple(raw["allowed_origins"]))

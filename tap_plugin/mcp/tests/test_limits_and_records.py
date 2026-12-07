@@ -8,7 +8,17 @@ from typing import Any
 import pytest
 from django.conf import settings as django_settings
 from django.test import override_settings
-from tap_plugin.mcp.tests.support import _LEAK_CANARY, CLIENT_ID, DESCRIBE, ECHO, Ran, call_route, message, rpc
+from tap_plugin.mcp.tests.support import (
+    _LEAK_CANARY,
+    CLIENT_ID,
+    DESCRIBE,
+    ECHO,
+    SETTINGS_READ_AS_CALLER,
+    Ran,
+    call_route,
+    message,
+    rpc,
+)
 
 from tap_ai import audit
 
@@ -42,7 +52,7 @@ class TestOneCallOneRecord:
             (ECHO, None, "reader", ECHO, None),
             ("mcp_test.unlisted", None, "reader", "mcp_test.unlisted", "unknown_tool"),
             ("no.such.tool", None, "reader", "<unknown>", "unknown_tool"),
-            (ECHO, None, "viewer", ECHO, "capability_denied"),
+            pytest.param(ECHO, None, "viewer", ECHO, "capability_denied", marks=SETTINGS_READ_AS_CALLER),
             (DESCRIBE, ("grid.read",), "reader", DESCRIBE, "insufficient_scope"),
         ],
     )

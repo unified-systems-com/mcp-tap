@@ -1,14 +1,16 @@
 """Shared fixtures and helpers for the MCP route's tests (fixtures re-exported by conftest.py).
 
-The mount and switch are ``tap_api``'s real code: ``tests/urls.py`` mounts the router with ``tap_api``'s
-pipeline, and ``/api/mcp/`` is registered by ``tap_api.api.register_mounts`` with its live ``ApiRoute`` switch
-(contract #2, M1, M4-M6). Two stubs stand in for unmerged core work, each named where it is made:
+Everything but the credential is TAP core's real code. The plugin is an installed app (``TAP_PLUGINS`` names
+``tap_plugin.mcp.apps.McpConfig``), so ``/api/mcp/`` is mounted by ``tap_api``'s own URLconf and registered with
+``tap_auth`` by ``tap_api.api.register_mounts`` with its live ``ApiRoute`` switch (contract #2, M1, M4-M6). The
+route's settings are a real ``RunConfiguration`` that CONFIGURES the real ``mcp`` Receiver node, written through
+``tap_cares.services.run_configuration`` and read by core's ``route_settings`` (req-tap-api-route-switch-5).
 
-- the credential: ``request.tap_credential`` (a real ``ResolvedCredential``) and ``request.user`` are set on the
-  request, and the bound ``CallerContext`` carries the token's ``scope_ceiling``, as ``tap_auth``'s
-  ``CredentialMiddleware`` and ``CallerContextMiddleware`` do for a resolved bearer token (contract #2, §2-3);
-- the settings: ``tap_plugin.mcp.settings.stored_configuration`` returns what the test saves, standing in for
-  the ``mcp`` RunConfiguration (tap-api Q7).
+ONE stub remains, the credential: ``request.tap_credential`` (a real ``ResolvedCredential``) and
+``request.user`` are set on the request, and the bound ``CallerContext`` carries the token's ``scope_ceiling``,
+as ``tap_auth``'s ``CredentialMiddleware`` and ``CallerContextMiddleware`` do for a resolved bearer token
+(contract #2, §2-3). A request is dispatched to the resolved view directly, not through the middleware stack,
+because minting and resolving a real OAuth token is ``tap_auth``'s to test, not this plugin's.
 """
 
 from __future__ import annotations
@@ -25,7 +27,8 @@ from django.contrib.auth.models import Group
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import resolve
-from tap_plugin.mcp import protocol, settings
+from tap_plugin.mcp import configuration, protocol
+from tap_plugin.mcp.settings import API_LABEL
 
 from tap_ai import registry
 from tap_ai.registry import Tool, ToolClass, ToolResult
@@ -33,8 +36,7 @@ from tap_auth import route_credentials
 from tap_auth.route_credentials import ResolvedCredential
 from tap_grid.caller_context import CallerContext, get_caller_context, set_caller_context
 
-MOUNT = "/api/mcp/"
-URLCONF = "tap_plugin.mcp.tests.urls"
+MOUNT = f"/api/{API_LABEL}/"
 DESCRIBE = "grid.schema.describe"
 UNLISTED = "mcp_test.unlisted"  # registered, grid.read, never configured
 NEEDS_WRITE = "mcp_test.needs_write"  # configured, needs grid.write, which the reader lacks
@@ -122,33 +124,57 @@ def extra_tools(ran: Ran) -> Iterator[None]:
 
 
 class Switch:
-    """``/api/mcp/``'s route switch, the real ``tap_api`` row (``ApiRoute``), read live by ``tap_api.switch``."""
+    """``/api/mcp/``'s route switch, the real ``tap_api`` row (``ApiRoute``), read live by ``tap_api.switch``.
+
+    Switching off goes through ``tap_api.switch.set_serving`` as a ``tap_admin`` operator, as
+    ``manage.py api_route off mcp`` does. Switching on writes the row directly, as ``tap_api``'s own tests do:
+    ``set_serving`` runs the real preflight first, which refuses while ``TAP_AI_BOUNDS`` is unset (req-mcp-tools-4),
+    and this suite leaves the bounds unset so that no test is bounded by accident. The preflight on the real
+    ``set_serving`` path is tested in ``test_configuration.py``.
+    """
+
+    def __init__(self, operator: Any) -> None:
+        self.operator = operator
 
     @property
     def on(self) -> bool:
         from tap_api.switch import is_serving
 
-        return is_serving("mcp")
+        return is_serving(API_LABEL)
 
     @on.setter
     def on(self, value: bool) -> None:
         from tap_api.models import ApiRoute
+        from tap_api.switch import set_serving
 
-        ApiRoute.objects.update_or_create(app_label="mcp", defaults={"serving": value})
+        if value:
+            ApiRoute.objects.update_or_create(app_label=API_LABEL, defaults={"serving": True})
+        else:
+            set_serving(API_LABEL, False, user=self.operator)
+
+
+def operator_user(username: str = "mcp-operator") -> Any:
+    """A ``tap_admin`` human: holds ``cares.configure`` and ``cares.activate_receivers`` (configure, then switch)."""
+    return _human(username, "tap_admin")
 
 
 @pytest.fixture(autouse=True)
-def switch(db: None) -> Iterator[Switch]:
-    """``/api/mcp/`` registered by ``tap_api.api.register_mounts`` with its live switch reader, switched on.
+def switch(db: None, route_config: RouteConfiguration) -> Iterator[Switch]:
+    """``/api/mcp/`` registered by core from the installed app, configured, and switched on.
 
-    The row is written directly rather than through ``tap_api.switch.set_serving``, whose preflight reads a
-    configuration the plugin cannot store yet (tap-api Q7); ``req-mcp-configuration-1`` tests the preflight.
+    Core's API is built first (``tap_api.api.build_api``, once per process, as the URLconf does), then
+    ``tap_auth``'s mount registry is emptied and refilled by ``tap_api.api.register_mounts`` over
+    ``tap_api.mounts.installed_mounts()``, the same call core makes at start-up, and restored afterwards.
     """
-    from tap_plugin.mcp.tests import urls
+    from tap_api.api import build_api, register_mounts
+    from tap_api.mounts import installed_mounts
 
-    state = Switch()
+    build_api()
+    labels = [m.label for m in installed_mounts()]
+    assert API_LABEL in labels, f"tap_plugin.mcp is not an installed app (mounts: {labels}); set TAP_PLUGINS"
+    state = Switch(route_config.operator)
     saved = route_credentials._reset_for_tests()
-    urls.register()
+    register_mounts(installed_mounts())
     state.on = True
     try:
         yield state
@@ -156,17 +182,100 @@ def switch(db: None) -> Iterator[Switch]:
         route_credentials._restore_for_tests(saved)
 
 
-@dataclass
-class Saved:
-    """STUB (tap-api Q7): the stored configuration; ``None`` is no configuration saved."""
+#: KNOWN CORE DEFECT, strict so it fails the day core is fixed and the mark must come off. Core's
+#: ``tap_cares.receivers.nodes.route_settings`` (tap#1807) reads the Receiver node and its configuration under the
+#: request's bound ``CallerContext``, so ``tap_grid``'s ORM read backstop holds that read to the BEARER's
+#: ``grid.read``. A bearer caller without it (a human with no ``ai.delegate``, or a token whose ceiling leaves
+#: ``grid.read`` out) faults the read; ``route_settings`` answers ``None`` and logs an ``unguarded_operation``
+#: FLAW, so the route answers ``404``, as if unconfigured, where the spec gives ``capability_denied`` or an empty
+#: listing. The route's operator settings are not the caller's read: core is to read them under its own
+#: authority. ``unguarded_read()`` and ``acting_as()`` are both off-limits to an API route, so the plugin does
+#: not work around it.
+SETTINGS_READ_AS_CALLER = pytest.mark.xfail(
+    strict=True,
+    reason="core route_settings reads the route's configuration as the bearer caller (tap#1807); 404 instead",
+)
 
-    value: Any = field(default_factory=lambda: {"tools": [DESCRIBE, NEEDS_WRITE, ECHO], "allowed_origins": []})
+#: The configuration every test starts with.
+DEFAULT_SETTINGS: dict[str, Any] = {"tools": [DESCRIBE, NEEDS_WRITE, ECHO], "allowed_origins": []}
 
 
-@pytest.fixture(autouse=True)
-def saved(monkeypatch: pytest.MonkeyPatch) -> Saved:
-    state = Saved()
-    monkeypatch.setattr(settings, "stored_configuration", lambda: state.value)
+class RouteConfiguration:
+    """The ``mcp`` route's RunConfiguration, real: it CONFIGURES the ``mcp`` Receiver node.
+
+    Every write is made as ``operator``, a ``tap_admin`` human, as an operator saving the route's settings would.
+    Assigning :attr:`value` writes it:
+
+    - ``None`` deletes the configuration through ``delete_run_configuration`` (a tombstone);
+    - settings that pass :data:`~tap_plugin.mcp.configuration.CONFIG_SCHEMA` are created or updated through
+      ``create_run_configuration`` / ``update_run_configuration``, which validate them against the declaration;
+    - anything else cannot pass that service, so it is written to the stored row directly, "by another path"
+      (req-mcp-configuration-4), over a valid configuration created first.
+    """
+
+    def __init__(self, operator: Any) -> None:
+        self.operator = operator
+        self.entity_id: Any = None
+
+    def _as_writer(self) -> Any:
+        from tap_auth.actors import acting_as
+
+        return acting_as(self.operator)
+
+    @property
+    def value(self) -> dict[str, Any] | None:
+        """What core's ``route_settings`` reads for the route right now."""
+        from tap_cares.receivers.nodes import route_settings
+
+        return route_settings(API_LABEL)
+
+    @value.setter
+    def value(self, settings: Any) -> None:
+        if settings is None:
+            self.delete()
+        elif configuration.schema_errors(settings):
+            self.save(DEFAULT_SETTINGS)
+            self.write_outside_the_service(settings)
+        else:
+            self.save(settings)
+
+    def save(self, settings: dict[str, Any]) -> Any:
+        """Create the configuration, or replace its settings, through tap_cares' own service."""
+        from tap_cares.services.run_configuration import create_run_configuration, update_run_configuration
+
+        with self._as_writer():
+            if self.entity_id is None:
+                config = create_run_configuration(component=API_LABEL, name="mcp route settings", settings=settings)
+                self.entity_id = config.entity_id
+            else:
+                config = update_run_configuration(self.entity_id, settings=settings)
+        return config
+
+    def delete(self) -> None:
+        from tap_cares.services.run_configuration import delete_run_configuration
+
+        if self.entity_id is not None:
+            with self._as_writer():
+                delete_run_configuration(self.entity_id)
+            self.entity_id = None
+
+    def write_outside_the_service(self, settings: Any) -> None:
+        """Overwrite the stored settings without the service's check, as a row edited by another path would be."""
+        from tap_cares.models import RunConfiguration
+
+        RunConfiguration.objects.filter(entity_id=self.entity_id).update(settings=settings)  # type: ignore[misc]  # django-stubs: BaseModel manager
+
+
+@pytest.fixture
+def route_config(db: None) -> RouteConfiguration:
+    """The ``mcp`` Receiver node reconciled by core, and one configuration of it saved with DEFAULT_SETTINGS."""
+    from tap_auth import sync
+    from tap_cares.receivers.nodes import reconcile_receiver_nodes
+
+    sync.sync_auth()
+    reconcile_receiver_nodes()
+    state = RouteConfiguration(operator_user())
+    state.value = DEFAULT_SETTINGS
     return state
 
 
@@ -204,7 +313,7 @@ def call_route(
     content_type: str = "application/json",
     request_hook: Any = None,
 ) -> HttpResponse:
-    """One request through the mounted router, with the stubbed credential and bound context.
+    """One request through core's URLconf to the mounted router, with the stubbed credential and bound context.
 
     ``bearer`` sends an ``Authorization`` header; ``credential`` sets ``request.tap_credential`` as the
     middleware would for a resolved token. ``scopes=None`` binds a context with no ceiling (a wiring fault).
@@ -236,7 +345,7 @@ def call_route(
     previous = get_caller_context()
     set_caller_context(CallerContext(user=authed, scope_ceiling=ceiling))
     try:
-        match = resolve(MOUNT, urlconf=URLCONF)
+        match = resolve(MOUNT)
         return match.func(request, *match.args, **match.kwargs)
     finally:
         set_caller_context(previous)

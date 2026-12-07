@@ -83,8 +83,8 @@ def test_get_without_a_token_is_405_with_no_challenge_or_audit(
 
 
 @pytest.mark.spec("req-mcp-route-3")
-def test_no_response_carries_cors_headers(reader: Any, saved: Any) -> None:
-    saved.value = {"tools": [], "allowed_origins": ["https://app.example"]}
+def test_no_response_carries_cors_headers(reader: Any, route_config: Any) -> None:
+    route_config.value = {"tools": [], "allowed_origins": ["https://app.example"]}
     body, headers = message("tools/list")
     for extra in ({}, {"Origin": "https://app.example"}, {"Origin": "https://evil.example"}):
         response = call_route(body=body, user=reader, headers={**headers, **extra})
@@ -116,14 +116,14 @@ class TestCheckOrder:
     pytestmark = pytest.mark.spec("req-mcp-protocol-3")
 
     @OAUTH_ON
-    def test_credential_before_configuration(self, saved: Any) -> None:
-        saved.value = None
+    def test_credential_before_configuration(self, route_config: Any) -> None:
+        route_config.value = None
         body, headers = message("tools/list")
         response = call_route(body=body, user=None, headers=headers, bearer=False, credential=False)
         assert response.status_code == 401
 
-    def test_configuration_before_ceiling_and_origin(self, reader: Any, saved: Any) -> None:
-        saved.value = None
+    def test_configuration_before_ceiling_and_origin(self, reader: Any, route_config: Any) -> None:
+        route_config.value = None
         body, headers = message("tools/list")
         response = call_route(
             body=body, user=reader, headers={**headers, "Origin": "https://evil.example"}, scopes=None

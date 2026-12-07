@@ -1,10 +1,17 @@
-"""The route's operator settings: their schema and the checks a write must pass (req-mcp-configuration).
+"""The route's operator settings: their schema, its declaration, and the registry checks (req-mcp-configuration).
 
 Both fields are required and have no default. ``tools`` names the registered ``tap_ai`` tools this install
 exposes over MCP; ``allowed_origins`` names the browser origins allowed to call the route (an empty list allows
-none). :func:`schema_errors` is the structural check made on every read; :func:`validate_configuration` adds the
-registry checks made when a configuration is written: an unknown tool name, or a tool whose class is not
-``read`` (``req-ai-readonly-v0``), is refused, naming it.
+none).
+
+:class:`RouteSettings` is the collector-style declaration ``McpConfig.api_route_settings()`` hands core
+(``req-tap-api-route-switch-5``). Core checks it at boot (``tap_cares.run_configuration.check_declaration``),
+validates every write of the ``mcp`` RunConfiguration against :data:`CONFIG_SCHEMA`, and validates it again on
+every read (``tap_cares.receivers.nodes.route_settings``). :func:`schema_errors` is the same structural check,
+for this plugin's own diagnostics. :func:`validate_configuration` adds the registry checks: an unknown tool
+name, or a tool whose class is not ``read`` (``req-ai-readonly-v0``), is named. ``api_route on mcp`` refuses
+on them through the preflight. Refusing them when the configuration is written (req-mcp-configuration-2, -5)
+is deferred by owner ruling Q-V; until then the per-request recheck (req-mcp-configuration-6) is the guard.
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ REQUIRED_FIELDS: Final[tuple[str, ...]] = ("tools", "allowed_origins")
 
 CONFIG_SCHEMA: Final[dict[str, Any]] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://unified-systems-com.github.io/mcp-tap/schemas/mcp_route_settings.schema.json",
     "type": "object",
     "additionalProperties": False,
     "required": list(REQUIRED_FIELDS),
@@ -46,6 +54,17 @@ CONFIG_SCHEMA: Final[dict[str, Any]] = {
 }
 
 
+class RouteSettings:
+    """The ``/api/mcp/`` route's settings declaration, as ``McpConfig.api_route_settings()`` returns it.
+
+    Collector-style (``tap_cares.run_configuration.check_declaration``): the schema and its version. Version 1
+    has no earlier version to carry forward, so it declares no ``CONFIG_MIGRATIONS``.
+    """
+
+    CONFIG_SCHEMA: Final = CONFIG_SCHEMA
+    CONFIG_SCHEMA_VERSION: Final = 1
+
+
 def schema_errors(data: Any) -> list[str]:
     """Every way ``data`` fails :data:`CONFIG_SCHEMA`, as messages; empty when it conforms."""
     validator = jsonschema.Draft202012Validator(CONFIG_SCHEMA)
@@ -53,13 +72,6 @@ def schema_errors(data: Any) -> list[str]:
         f"{'/'.join(str(p) for p in error.absolute_path) or '(root)'}: {error.message}"
         for error in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path))
     ]
-
-
-def missing_fields(data: Any) -> list[str]:
-    """The required fields ``data`` lacks (every one, when it is not an object)."""
-    if not isinstance(data, Mapping):
-        return list(REQUIRED_FIELDS)
-    return [name for name in REQUIRED_FIELDS if name not in data]
 
 
 def registry_errors(tools: Any) -> list[str]:
@@ -85,11 +97,10 @@ def registry_errors(tools: Any) -> list[str]:
 
 
 def validate_configuration(data: Any) -> list[str]:
-    """Every reason a write of ``data`` must be refused; empty when it may be saved.
+    """Every reason ``data`` must not serve: its schema failures, then each unknown or non-``read`` tool named.
 
-    This is the write-time check (req-mcp-configuration-2, -5). The write path itself is tap_api's
-    RunConfiguration (tap-api Q7), which is not merged; it is expected to call this and save nothing while any
-    problem remains.
+    ``api_route on mcp`` refuses on any of them (the preflight). It is not yet called when the configuration is
+    written: req-mcp-configuration-2 and -5 are deferred by owner ruling Q-V.
     """
     problems = schema_errors(data)
     if isinstance(data, Mapping):
