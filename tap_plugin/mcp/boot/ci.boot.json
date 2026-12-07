@@ -13,8 +13,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/mcp-tap",
-          "rev": "spec/mcp-v0",
-          "commit": "6f13b031e1a8dcc8e806649b710fcab1698a74b3"
+          "rev": "main",
+          "commit": "a0eb597f2dbc6185335dc9f0f9066fdd178fcb36"
         }
       }
     ]

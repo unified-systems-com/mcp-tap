@@ -6,12 +6,7 @@
 # and no `boot_profile` (retired form): the in-package tap_plugin/mcp/boot/ci.boot.json
 # IS the opt-in, and conformance fails closed without it (req-boot-bootstrap-ci-record-6).
 #
-# TEMPORARY (owner ruling atc Q25, 2026-12-07): `harness_ref: main` below is the documented
-# debugging override, used here only as CI evidence that the suite passes on tap main, which carries
-# tap#1816 (registry listed=/ceiling), tap#1807 and tap#1826 (route settings). No released core has
-# them yet. Before this PR merges: v0.7.0 is cut (owner: "this push deserves a bump to v0.7"), `requires_tap` becomes ">=0.7.0", and
-# `harness_ref` is removed, so CI runs against the floor tag as req-tap-plugin-extdev-repo-ci-7 requires.
-# The `uses:` pin is tap main at dd478c827267 (2026-12-07).
+# The `uses:` pin is tap at v0.7.0 (0be182ce), the release this plugin's floor names.
 # Renovate does not track this pin: move it on purpose.
 name: ci
 
@@ -33,7 +28,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@dd478c82726700d8e7c84dca4adc4152ac29adeb
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@0be182ce83aa2a9a2620d3342d456b13b5fa18b1
     with:
       plugin_slug: mcp
-      harness_ref: main  # TEMPORARY, see the header (atc Q25); removed before merge
