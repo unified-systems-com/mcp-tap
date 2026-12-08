@@ -27,7 +27,7 @@ second without `next_cursor`. That grid held no stored Search, so `grid.search.r
 ## Which tools to list
 
 The route serves only the tools its `tools` setting names, and a call also needs the human to hold, and the token to
-cover, every capability the tool declares. Each tool declares its whole set from core 0.7.1 (tap#1847). Register the OAuth client
+cover, every capability the tool declares. Each tool declares its whole set (tap#1847, in core 0.7.1, this plugin's floor). Register the OAuth client
 with a `--scope` for each capability the listed tools need: Claude Code sends no `scope`, so the client's default
 scopes are what its token carries.
 
@@ -38,11 +38,11 @@ scopes are what its token carries.
 | `grid.search.list`, `grid.search.describe` | `grid.read` | |
 | `cares.run.inspect` | `grid.read` | One run per call |
 | `plugins.list` | `plugins.read`, `grid.read` | |
-| `grid.history.timeline` | `grid.read_history`, `grid.read` | Needs core 0.7.1 (tap#1847) |
+| `grid.history.timeline` | `grid.read_history`, `grid.read` | Declares `grid.read_history` from core 0.7.1, this plugin's floor (tap#1847) |
 | `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
-| `grid.query`, `grid.search.run` | `grid.read` | List them only on core 0.7.1 or later: they page by cursor from there (tap#1851; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor`. This plugin's floor is 0.7.0, where they do not page |
+| `grid.query`, `grid.search.run` | `grid.read` | They page by cursor (tap#1851, in core 0.7.1, this plugin's floor; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor` |
 
-A dev or proof install on core 0.7.1 or later that lists all of them registers its client with `--scope grid.read --scope grid.discover
+A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
 --scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
 request: none queues work (tap#1804).
 
