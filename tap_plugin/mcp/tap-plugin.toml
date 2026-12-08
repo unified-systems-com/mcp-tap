@@ -1,9 +1,11 @@
 manifest_version = "0"
 plugin_version = "0.1.0" # x-release-please-version
-# The floor is v0.7.0, the first core release carrying tap_ai.registry's `listed=` and scope ceiling
-# (tap#1816), tap_api's mount and route switch (tap#1797), the route settings read (tap#1807, tap#1826)
-# and the agent tool bounds (tap#1834).
-requires_tap = ">=0.7.0"
+# The floor is v0.7.1, the fleet floor (tap#1760). v0.7.0 was the first core release carrying
+# tap_ai.registry's `listed=` and scope ceiling (tap#1816), tap_api's mount and route switch (tap#1797),
+# the route settings read (tap#1807, tap#1826) and the agent tool bounds (tap#1834); v0.7.1 adds each
+# tool's whole capability set (tap#1847), cursor paging for grid.query and grid.search.run (tap#1851)
+# and the boot-record identity note (tap#1759).
+requires_tap = ">=0.7.1"
 slug = "mcp"
 name = "TAP MCP"
 description = "The Model Context Protocol endpoint at /api/mcp/, carrying tap_ai registry tools to OAuth-authenticated agents."
@@ -20,4 +22,4 @@ status = "compatible"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in - core plus self, offline, credential-free. The consumer flips self to editable."
-sha256 = "e52c86b13d8b861ccfca97a14d4ff9c21702df824ef269790debef17be83e708"
+sha256 = "5eb6e92ab5285622cefeb285610ec83aa6886797cbffe61f41f8f82bf5f5f2b7"
