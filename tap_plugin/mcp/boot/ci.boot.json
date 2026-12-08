@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "mcp CI record (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in, and the one claim per-plugin CI is allowed to make: that mcp is correct against the dependencies it DECLARES and nothing else. mcp declares no plugin dependency, so the install set is mcp alone; the consumer flips the self entry to editable so the CHECKOUT under test runs, not the pinned commit (which is the spec head, pending a first release). Population is empty: this plugin ships no GRIFT. DELIBERATELY EXCLUDED: every other plugin, all credentials, all required_secrets, and any population step that reaches the network.",
+  "description": "mcp CI record (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in, and the one claim per-plugin CI is allowed to make: that mcp is correct against the dependencies it DECLARES and nothing else. mcp declares no plugin dependency, so the install set is mcp alone; the consumer flips the self entry to editable so the CHECKOUT under test runs, not the pinned release (release-please moves the self `rev` on each release; the self entry carries no `commit`, as in the fleet's other plugins, tap#865). Population is empty: this plugin ships no GRIFT. DELIBERATELY EXCLUDED: every other plugin, all credentials, all required_secrets, and any population step that reaches the network.",
   "identity": {
     "grid_id": "environment",
     "secret_key": "environment",
@@ -14,8 +14,7 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/mcp-tap",
-          "rev": "main",
-          "commit": "a0eb597f2dbc6185335dc9f0f9066fdd178fcb36"
+          "rev": "v0.1.0"
         }
       }
     ]
