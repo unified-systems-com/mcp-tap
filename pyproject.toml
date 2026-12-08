@@ -20,7 +20,7 @@ dynamic = ["version"]
 dependencies = [
     "mcp-types==2.3.0",
     # Imported by configuration.py; TAP core pins the same range, declared here so the closure is honest.
-    "jsonschema>=4.26,<5",
+    "jsonschema==4.26.0",
 ]
 
 [project.entry-points."tap.plugins"]
