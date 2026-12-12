@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.2](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.1...v0.1.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* a faulted notification gets no answer; the fault rows name their reach ([5ac270d](https://github.com/unified-systems-com/mcp-tap/commit/5ac270d387c1c4f8be95019e98357202f113f5cc))
+* answer a server fault with the request's id; document switching the route on ([325c988](https://github.com/unified-systems-com/mcp-tap/commit/325c988be9d4a44060406d2f77d403dcda69db22))
+* answer a server fault with the request's id; document switching the route on ([77ea96b](https://github.com/unified-systems-com/mcp-tap/commit/77ea96bc0d18716bdc5a2c0abedbb770449b864c))
+
 ## [0.1.1](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.0...v0.1.1) (2026-12-08)
 
 
