@@ -416,3 +416,15 @@ class TestServerFaultKeepsTheId:
         assert reply["id"] is None
         assert reply["error"] == {"code": INTERNAL_ERROR, "message": "Internal error"}
         assert b"_LEAK_CANARY" not in response.content
+
+    @BOTH
+    def test_faulting_notification_gets_no_answer(
+        self, reader: Any, revision: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def broken(request: Any, message: Any) -> Any:
+            raise RuntimeError(_FAULT_TEXT)
+
+        monkeypatch.setattr(protocol, "_select_revision", broken)
+        response = rpc(reader, "notifications/initialized", revision=revision, notification=True)
+        assert response.status_code == 202
+        assert response.content == b""

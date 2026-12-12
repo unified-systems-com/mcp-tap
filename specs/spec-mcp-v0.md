@@ -286,7 +286,8 @@ looked up.
 | either | Tool ran and failed (input rejected by the tool, a bound exceeded, a service error) | `200` | `tools/call` result with `isError: true` and a text explanation |
 | either | A result that fails its revision's server schema (a server bug) | `200` | JSON-RPC error `-32603` (`INTERNAL_ERROR`), no tool output (`req-mcp-protocol-6`) |
 | either | Any other server fault once the message is parsed (a tool handler raising an exception the registry does not type, say) | `200` | JSON-RPC error `-32603`, the request's own `id`, message `Internal error` and nothing else (`req-mcp-protocol-8`) |
-| either | A server fault before the message is parsed | `200` | JSON-RPC error `-32603`, `id` null (`req-mcp-protocol-8`) |
+| either | A server fault inside `protocol.handle` before the message is parsed | `200` | JSON-RPC error `-32603`, `id` null (`req-mcp-protocol-8`) |
+| either | A server fault while handling a parsed notification | `202` | none: a notification gets no JSON-RPC answer (`req-mcp-protocol-8`) |
 | either | Success | `200` | the method's result, built and checked as `req-mcp-tools` says |
 
 Where the transport text is silent, the row is this spec's choice, stated rather than left to the implementer.
@@ -297,7 +298,9 @@ check has no exception.
 **A server fault is answered as the request it belongs to.** Every `-32603` reply travels with HTTP `200`, the
 way the schema-failure row already did. It carries the request's `id` whenever the message was parsed, and a
 null `id` only when the fault came before the `id` could be read, the one case JSON-RPC 2.0 allows a null `id`
-for. The reply names no exception, path or traceback. (Changed 2026-12-11: a fault that escaped dispatch was
+for. A notification that faults gets `202` and no body, as every notification does. These rows cover faults
+inside `protocol.handle`; a fault in reading the body or rendering the reply is outside them and left to
+Django's handling. The reply names no exception, path or traceback. (Changed 2026-12-11: a fault that escaped dispatch was
 answered `500` with a null `id`, although the `id` was known.)
 
 There is no server-sent event stream and no `Mcp-Session-Id`, on either revision.
@@ -340,7 +343,7 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
 | req-mcp-protocol-3 | The Matrix Holds | Proposed | One test per row of the response matrix, for each revision the row names, asserting the HTTP status and the body shape (none, the JSON-RPC error code, or the result). That includes missing modern headers (`400`/`-32020`), an unknown modern method (`404`/`-32601`), an unknown legacy method (`200`/`-32601`), a revision outside the two (`400` `UnsupportedProtocolVersion`), and a batch (`400`/`-32600`). | Matrix added after review, PR #3. |
 | req-mcp-protocol-6 | Outgoing Validated | Proposed | Every result body the route sends, in both revisions, passes `mcp_types.methods.validate_server_result` for its method and revision; a forced invalid result is answered `-32603` and carries no tool output. | Review, PR #3. |
 | req-mcp-protocol-7 | Revision Precedence | Proposed | A `tools/list` with `_meta` 2026-07-28 and header `2025-11-25` is answered `400`/`-32020`; one with `_meta` naming `2099-01-01` and header `2026-07-28` is answered `400` `UnsupportedProtocolVersion`; one with no `_meta` and header `2026-07-28` is answered `400`/`-32020`; one with no `_meta` and header `2025-11-25` is served. | Review, PR #3. |
-| req-mcp-protocol-8 | Server Fault Keeps The Id | Proposed | A `tools/call` of a listed tool whose handler raises an untyped exception is answered `200` with JSON-RPC `-32603`, the request's `id` (a number or a string), `message: "Internal error"` and no other detail, in both revisions; a fault before the body is parsed is answered `200`/`-32603` with `id` null. | Issue log against v0.1.1, MCP-2 (2026-12-11). |
+| req-mcp-protocol-8 | Server Fault Keeps The Id | Proposed | A `tools/call` of a listed tool whose handler raises an untyped exception is answered `200` with JSON-RPC `-32603`, the request's `id` (a number or a string), `message: "Internal error"` and no other detail, in both revisions; a fault before the body is parsed is answered `200`/`-32603` with `id` null; a parsed notification that faults is answered `202` with no body. | Issue log against v0.1.1, MCP-2 (2026-12-11). |
 | req-mcp-protocol-4 | No Stream, No Session | Proposed | No response carries `Content-Type: text/event-stream` or an `Mcp-Session-Id` header, on either revision. | D2. |
 
 ---

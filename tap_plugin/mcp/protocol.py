@@ -176,6 +176,8 @@ def handle(request: HttpRequest, body: bytes, *, caller: CallerContext, configur
     try:
         return _answer(request, parsed, caller=caller, configured=configured)
     except Exception:  # noqa: BLE001 - a server fault answers a bare JSON-RPC internal error, never a traceback
+        if not parsed.is_request:
+            return Reply(202)  # a notification gets no JSON-RPC answer, a faulted one included
         return _fault(parsed)
 
 
