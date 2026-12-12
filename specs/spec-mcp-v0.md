@@ -118,6 +118,16 @@ token never reaches the operation. It is answered `401` with
 `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/api/mcp/"`, the
 discovery path MCP clients follow (contract 2, A1).
 
+**What the route needs from core before it serves.** Three things outside this plugin, each refused until it
+is in place: the four agent tool bounds in the boot profile's `ai.bounds` (`req-tap-ai-bounds`,
+`req-boot-ai-section`), without which `api_route on mcp` refuses (`req-mcp-tools-4`); TAP's agent
+authorization server, switched on by the boot profile's `auth.agent_oauth` section with an `oidc_signing_key`
+install secret declared in its `secrets` list (`req-tap-auth-oauth-server`,
+`tap_auth/specs/spec-tap-auth-agent-oauth-v0.md`), without which `register_oauth_client` refuses and no client can
+hold a bearer token; and the `mcp` Receiver node, which `manage.py boot` reconciles and a plain restart does not,
+before the route's configuration can be saved (`req-mcp-configuration`). The README's "Switching the route on"
+gives the operator's order.
+
 #### Implementation
 
 - `tap_plugin/mcp/api.py`: `router = Router(auth=Accepts("oauth_bearer"))`, plus one `@router.post("")`
@@ -275,12 +285,23 @@ looked up.
 | either | Listed tool, human holds it, token scopes do not cover it | `403` | JSON-RPC error; `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` |
 | either | Tool ran and failed (input rejected by the tool, a bound exceeded, a service error) | `200` | `tools/call` result with `isError: true` and a text explanation |
 | either | A result that fails its revision's server schema (a server bug) | `200` | JSON-RPC error `-32603` (`INTERNAL_ERROR`), no tool output (`req-mcp-protocol-6`) |
+| either | Any other server fault once the message is parsed (a tool handler raising an exception the registry does not type, say) | `200` | JSON-RPC error `-32603`, the request's own `id`, message `Internal error` and nothing else (`req-mcp-protocol-8`) |
+| either | A server fault inside `protocol.handle` before the message is parsed | `200` | JSON-RPC error `-32603`, `id` null (`req-mcp-protocol-8`) |
+| either | A server fault while handling a parsed notification | `202` | none: a notification gets no JSON-RPC answer (`req-mcp-protocol-8`) |
 | either | Success | `200` | the method's result, built and checked as `req-mcp-tools` says |
 
 Where the transport text is silent, the row is this spec's choice, stated rather than left to the implementer.
 That covers the 2025-11-25 unknown-method row and the header rules for a 2026-07-28 notification: the 2026-07-28
 page leaves notification headers undefined, and the route requires them anyway, so the header and body agreement
 check has no exception.
+
+**A server fault is answered as the request it belongs to.** Every `-32603` reply travels with HTTP `200`, the
+way the schema-failure row already did. It carries the request's `id` whenever the message was parsed, and a
+null `id` only when the fault came before the `id` could be read, the one case JSON-RPC 2.0 allows a null `id`
+for. A notification that faults gets `202` and no body, as every notification does. These rows cover faults
+inside `protocol.handle`; a fault in reading the body or rendering the reply is outside them and left to
+Django's handling. The reply names no exception, path or traceback. (Changed 2026-12-11: a fault that escaped dispatch was
+answered `500` with a null `id`, although the `id` was known.)
 
 There is no server-sent event stream and no `Mcp-Session-Id`, on either revision.
 
@@ -307,6 +328,8 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
 - Every outgoing result is built with `mcp_types.methods.serialize_server_result(method, revision, data)`, which
   validates it against that revision's server surface, so a reply that would not parse in that revision is never
   sent. A failure there is a server bug, answered JSON-RPC `-32603` (`INTERNAL_ERROR`), with no tool output in it.
+- `protocol.handle` answers every fault after parsing itself, through `_fault`, with the parsed `id`. The route's
+  own catch in `api.py` is left only for a fault before parsing, and answers it with a null `id`.
 - Dependency: `mcp-types` pinned to an exact version in `pyproject.toml`. Its only requirements, `pydantic`
   and `typing-extensions`, are already in TAP's lock.
 
@@ -320,6 +343,7 @@ There is no server-sent event stream and no `Mcp-Session-Id`, on either revision
 | req-mcp-protocol-3 | The Matrix Holds | Proposed | One test per row of the response matrix, for each revision the row names, asserting the HTTP status and the body shape (none, the JSON-RPC error code, or the result). That includes missing modern headers (`400`/`-32020`), an unknown modern method (`404`/`-32601`), an unknown legacy method (`200`/`-32601`), a revision outside the two (`400` `UnsupportedProtocolVersion`), and a batch (`400`/`-32600`). | Matrix added after review, PR #3. |
 | req-mcp-protocol-6 | Outgoing Validated | Proposed | Every result body the route sends, in both revisions, passes `mcp_types.methods.validate_server_result` for its method and revision; a forced invalid result is answered `-32603` and carries no tool output. | Review, PR #3. |
 | req-mcp-protocol-7 | Revision Precedence | Proposed | A `tools/list` with `_meta` 2026-07-28 and header `2025-11-25` is answered `400`/`-32020`; one with `_meta` naming `2099-01-01` and header `2026-07-28` is answered `400` `UnsupportedProtocolVersion`; one with no `_meta` and header `2026-07-28` is answered `400`/`-32020`; one with no `_meta` and header `2025-11-25` is served. | Review, PR #3. |
+| req-mcp-protocol-8 | Server Fault Keeps The Id | Proposed | A `tools/call` of a listed tool whose handler raises an untyped exception is answered `200` with JSON-RPC `-32603`, the request's `id` (a number or a string), `message: "Internal error"` and no other detail, in both revisions; a fault before the body is parsed is answered `200`/`-32603` with `id` null; a parsed notification that faults is answered `202` with no body. | Issue log against v0.1.1, MCP-2 (2026-12-11). |
 | req-mcp-protocol-4 | No Stream, No Session | Proposed | No response carries `Content-Type: text/event-stream` or an `Mcp-Session-Id` header, on either revision. | D2. |
 
 ---

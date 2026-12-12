@@ -353,3 +353,78 @@ def test_no_stream_no_session(reader: Any, revision: str) -> None:
     ):
         _assert_no_stream(rpc(reader, method, params, revision=revision))
     _assert_no_stream(call_route(body=b"[]", user=reader))
+
+
+RAISES = "mcp_test.raises"  # a read tool whose handler raises an untyped exception
+_FAULT_TEXT = "handler blew up _LEAK_CANARY"
+
+
+@pytest.mark.spec("req-mcp-protocol-8")
+class TestServerFaultKeepsTheId:
+    """A server fault after parsing is answered ``200``/``-32603`` with the request's own id and no detail."""
+
+    @pytest.fixture
+    def raising_tool(self, route_config: Any) -> None:
+        from django.apps import apps
+
+        from tap_ai import registry
+        from tap_ai.registry import Tool, ToolClass, ToolResult
+
+        def boom(inputs: dict[str, Any]) -> ToolResult:
+            raise RuntimeError(_FAULT_TEXT)
+
+        registry.register(
+            Tool(
+                name=RAISES,
+                description="A throwaway tool whose handler raises.",
+                input_schema={"type": "object", "additionalProperties": False, "properties": {}},
+                output_schema={"type": "object", "additionalProperties": False, "properties": {}},
+                capability="grid.read",
+                tool_class=ToolClass.READ,
+                fn=boom,
+            ),
+            app=apps.get_app_config("tap_ai"),
+        )
+        route_config.value = {"tools": [RAISES], "allowed_origins": []}
+
+    @BOTH
+    @pytest.mark.parametrize("request_id", [7, "call-7"])
+    def test_raising_handler_answers_with_the_request_id(
+        self, reader: Any, revision: str, request_id: Any, raising_tool: None
+    ) -> None:
+        body, headers = message(
+            "tools/call", {"name": RAISES, "arguments": {}}, revision=revision, request_id=request_id
+        )
+        response = call_route(body=body, user=reader, headers=headers)
+        assert response.status_code == 200
+        reply = payload(response)
+        assert reply["id"] == request_id
+        assert reply["error"] == {"code": INTERNAL_ERROR, "message": "Internal error"}
+        assert "result" not in reply
+        assert b"_LEAK_CANARY" not in response.content
+        assert b"Traceback" not in response.content
+        assert b"RuntimeError" not in response.content
+
+    def test_fault_before_the_id_is_known_is_null_id(self, reader: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+        def unparseable(body: bytes) -> Any:
+            raise RuntimeError(_FAULT_TEXT)
+
+        monkeypatch.setattr(protocol, "_parse", unparseable)
+        response = rpc(reader, "tools/list")
+        assert response.status_code == 200
+        reply = payload(response)
+        assert reply["id"] is None
+        assert reply["error"] == {"code": INTERNAL_ERROR, "message": "Internal error"}
+        assert b"_LEAK_CANARY" not in response.content
+
+    @BOTH
+    def test_faulting_notification_gets_no_answer(
+        self, reader: Any, revision: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def broken(request: Any, message: Any) -> Any:
+            raise RuntimeError(_FAULT_TEXT)
+
+        monkeypatch.setattr(protocol, "_select_revision", broken)
+        response = rpc(reader, "notifications/initialized", revision=revision, notification=True)
+        assert response.status_code == 202
+        assert response.content == b""

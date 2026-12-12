@@ -52,5 +52,7 @@ def mcp(request: HttpRequest) -> HttpResponse:
     try:
         reply = protocol.handle(request, body, caller=caller, configured=configured.tools)
     except Exception:  # noqa: BLE001 - a server fault answers a bare JSON-RPC internal error, never a traceback
-        reply = Reply(500, error_body(None, INTERNAL_ERROR, "Internal error"))
+        # protocol.handle answers every fault after parsing itself, with the request's id; one reaching here came
+        # before the id was known, so the id is null, as JSON-RPC 2.0 allows only then (req-mcp-protocol-8).
+        reply = Reply(200, error_body(None, INTERNAL_ERROR, "Internal error"))
     return reply.to_response()
