@@ -164,11 +164,23 @@ def _select_revision(request: HttpRequest, message: Message) -> str | Reply:
 
 
 def handle(request: HttpRequest, body: bytes, *, caller: CallerContext, configured: tuple[str, ...]) -> Reply:
-    """Answer one POST body with exactly one reply."""
+    """Answer one POST body with exactly one reply.
+
+    A server fault after parsing (a tool handler raising anything the registry does not type, say) is answered
+    ``200`` with JSON-RPC ``-32603`` and the request's own ``id``, with no detail and no traceback
+    (req-mcp-protocol-8). Only a fault before the ``id`` is known is answered with a null ``id``, by the route.
+    """
     parsed = _parse(body)
     if isinstance(parsed, Reply):
         return parsed
-    message = parsed
+    try:
+        return _answer(request, parsed, caller=caller, configured=configured)
+    except Exception:  # noqa: BLE001 - a server fault answers a bare JSON-RPC internal error, never a traceback
+        return _fault(parsed)
+
+
+def _answer(request: HttpRequest, message: Message, *, caller: CallerContext, configured: tuple[str, ...]) -> Reply:
+    """Answer one parsed message: revision, 2026-07-28 headers, validation, dispatch."""
     revision = _select_revision(request, message)
     if isinstance(revision, Reply):
         return revision
@@ -228,6 +240,11 @@ def _dispatch(
         params.get("arguments") or {},
         client=credential.client_id if credential is not None else "",
     )
+
+
+def _fault(message: Message) -> Reply:
+    """A server fault, answered as the request it belongs to: the parsed ``id``, no detail (req-mcp-protocol-8)."""
+    return Reply(200, error_body(message.request_id, INTERNAL_ERROR, "Internal error"))
 
 
 def _internal(message: Message) -> Reply:
