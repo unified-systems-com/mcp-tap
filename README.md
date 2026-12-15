@@ -2,7 +2,9 @@
 
 The TAP MCP plugin (slug `mcp`). It serves the Model Context Protocol at `POST /api/mcp/` on a TAP
 instance, carrying the read tools of TAP's `tap_ai` registry to agents (Claude Code first) that
-authenticate with an OAuth bearer token issued by TAP itself.
+authenticate with an OAuth bearer token issued by TAP itself, or, behind a front door such as Teleport MCP
+access, with the front door's signed JWT (core's `idp_jwt` credential kind, configured in the boot record's
+`auth.idp_jwt`).
 
 Read first: `specs/spec-mcp-v0.md`. The code is in `tap_plugin/mcp/`:
 

@@ -1,7 +1,8 @@
 """The route: ``POST /api/mcp/``, the root of the app's ``tap_api`` mount (req-mcp-route).
 
-``tap_api`` mounts :data:`router` at ``/api/mcp/`` (contract #2, M1). Its one operation accepts only an OAuth
-bearer credential, so a session cookie never reaches it and no CSRF check applies; ``tap_auth``'s credential
+``tap_api`` mounts :data:`router` at ``/api/mcp/`` (contract #2, M1). Its one operation accepts an OAuth
+bearer credential TAP issued, or an upstream identity provider's signed JWT (core's ``idp_jwt`` kind,
+req-tap-auth-idp-jwt: Teleport MCP access forwards its cluster's ID token), so a session cookie never reaches it and no CSRF check applies; ``tap_auth``'s credential
 middleware has resolved the token before the operation runs, and this module never reads it.
 
 The checks run in the spec's order, the first that fails answering (req-mcp-protocol):
@@ -31,7 +32,7 @@ from tap_plugin.mcp.replies import Reply, error_body
 from tap_auth.ninja_auth import Accepts
 from tap_grid.caller_context import get_caller_context
 
-router = Router(auth=Accepts("oauth_bearer"))
+router = Router(auth=Accepts("oauth_bearer", "idp_jwt"))
 
 
 @router.post("", include_in_schema=False)

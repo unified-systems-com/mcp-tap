@@ -84,7 +84,7 @@ This plugin adds no other guard.
 
 | RID | Name | Status | Notes |
 | --- | --- | :---: | --- |
-| req-mcp-route | [The Route](#the-route) | Proposed | `POST /api/mcp/`, the mount root, accepting OAuth bearer only (f, m, contract 2) |
+| req-mcp-route | [The Route](#the-route) | Proposed | `POST /api/mcp/`, the mount root, accepting an OAuth bearer token or core's `idp_jwt` credential (f, m, contract 2; `idp_jwt` added 2026-12-15, unified-systems-com/tap#1990) |
 | req-mcp-configuration | [Operator Settings](#operator-settings) | Proposed | `tools` and `allowed_origins` on the `mcp` RunConfiguration, required, read live (Q16, origins ruling, tap-api Q7) |
 | req-mcp-transport-checks | [Origin And Header Checks](#origin-and-header-checks) | Proposed | Present-unlisted `Origin` → `403`; header/body mismatch → `400` |
 | req-mcp-protocol | [Two Revisions, One Reply](#two-revisions-one-reply) | Proposed | 2026-07-28 and 2025-11-25 through `mcp-types`; no stream, no session (Q6, Q6c, D2) |
@@ -110,7 +110,7 @@ Status: `Proposed`
 
 The plugin is a Django app whose `get_api_router()` returns one Ninja router, which `tap_api` mounts at
 `/api/mcp/` (the app label, verbatim; ruling f). That router has exactly one operation: `POST` at the mount
-root (ruling m). Its auth is `tap_auth.ninja_auth.Accepts("oauth_bearer")`, so a session cookie never
+root (ruling m). Its auth is `tap_auth.ninja_auth.Accepts("oauth_bearer", "idp_jwt")`, so a session cookie never
 reaches it and no CSRF check applies (contract 2, §4). By the time the operation runs, `tap_auth`'s
 credential middleware has resolved the token: `request.user` is the token's human, and
 `request.tap_credential` carries the client, scopes and credential handle (contract 2, §3). A request with no
@@ -130,7 +130,7 @@ gives the operator's order.
 
 #### Implementation
 
-- `tap_plugin/mcp/api.py`: `router = Router(auth=Accepts("oauth_bearer"))`, plus one `@router.post("")`
+- `tap_plugin/mcp/api.py`: `router = Router(auth=Accepts("oauth_bearer", "idp_jwt"))`, plus one `@router.post("")`
   that takes `request: HttpRequest` and reads `request.body` itself. There is no Ninja body schema, because
   JSON-RPC sends every method to one URL (Phase C, approved Q14).
 - `tap_plugin/mcp/apps.py`: `McpConfig.get_api_router()` returns `router`. `McpConfig.api_route_preflight()`
@@ -383,7 +383,7 @@ the MCP tools contract (2026-07-28 and 2025-11-25):
   `client=request.tap_credential.client_id`. The token's scopes are not passed: the registry reads them from
   `require_caller_context().scope_ceiling`, which `tap_auth` sets for a bearer request. `None` means no ceiling, and
   an empty set means the token grants nothing (tap#1766 SC1–SC6; owner ruling, tap-auth Q8a).
-- No ceiling is a fault on this route, never "unlimited". Every request here is an `oauth_bearer` request, so
+- No ceiling is a fault on this route, never "unlimited". Every request here is an `oauth_bearer` or `idp_jwt` request, and core binds a ceiling for both, so
   its bound context must carry a ceiling. If `scope_ceiling` is `None`, the route answers `500` with no detail
   before dispatch and no tool runs. A wiring fault fails closed.
 - No response-size bound of its own (owner ruling Q17, 2026-12-06). `TAP_AI_BOUNDS` is the output bound: the
