@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.2...v0.1.3) (2026-12-16)
+
+
+### Features
+
+* **mcp:** accept core's idp_jwt credential on /api/mcp/ (Teleport MCP access) ([8d96779](https://github.com/unified-systems-com/mcp-tap/commit/8d96779adfdb70e89ab57f1830202a5ea6c443e2))
+* **mcp:** accept core's idp_jwt credential on /api/mcp/ (Teleport MCP access) ([16379da](https://github.com/unified-systems-com/mcp-tap/commit/16379da90ec528e7ee1bc560efefe8d1a1effcbf))
+
 ## [0.1.2](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.1...v0.1.2) (2026-12-12)
 
 
