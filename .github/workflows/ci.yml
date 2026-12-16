@@ -28,6 +28,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@a2ed6c6a1fb2dd623dc4b9db98be9eb0a1095b67
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@8cfafca94e018b6ec087529a362686b843ffa5b8
     with:
       plugin_slug: mcp
