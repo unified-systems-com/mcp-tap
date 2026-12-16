@@ -1,11 +1,12 @@
 manifest_version = "0"
 plugin_version = "0.1.2" # x-release-please-version
-# The floor is v0.7.1, the fleet floor (tap#1760). v0.7.0 was the first core release carrying
+# The floor was v0.7.1, the fleet floor (tap#1760). v0.7.0 was the first core release carrying
 # tap_ai.registry's `listed=` and scope ceiling (tap#1816), tap_api's mount and route switch (tap#1797),
 # the route settings read (tap#1807, tap#1826) and the agent tool bounds (tap#1834); v0.7.1 adds each
 # tool's whole capability set (tap#1847), cursor paging for grid.query and grid.search.run (tap#1851)
-# and the boot-record identity note (tap#1759).
-requires_tap = ">=0.7.1"
+# and the boot-record identity note (tap#1759). The floor is now v0.8.0, the first core release carrying the
+# `idp_jwt` credential kind (tap#1991) that /api/mcp/ accepts; an older core refuses the kind at import.
+requires_tap = ">=0.8.0"
 slug = "mcp"
 name = "TAP MCP"
 description = "The Model Context Protocol endpoint at /api/mcp/, carrying tap_ai registry tools to OAuth-authenticated agents."

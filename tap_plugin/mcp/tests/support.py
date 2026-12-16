@@ -298,11 +298,13 @@ def call_route(
     credential: bool = True,
     content_type: str = "application/json",
     request_hook: Any = None,
+    kind: str = "oauth_bearer",
 ) -> HttpResponse:
     """One request through core's URLconf to the mounted router, with the stubbed credential and bound context.
 
     ``bearer`` sends an ``Authorization`` header; ``credential`` sets ``request.tap_credential`` as the
-    middleware would for a resolved token. ``scopes=None`` binds a context with no ceiling (a wiring fault).
+    middleware would for a resolved token, of credential ``kind`` (``oauth_bearer`` or core's ``idp_jwt``).
+    ``scopes=None`` binds a context with no ceiling (a wiring fault).
     """
     all_headers = dict(headers or {})
     if bearer:
@@ -317,7 +319,7 @@ def call_route(
         request.user = user
     if credential and user is not None:
         request.tap_credential = ResolvedCredential(
-            kind="oauth_bearer",
+            kind=kind,
             mount=MOUNT,
             user=user,
             client_id=CLIENT_ID,
