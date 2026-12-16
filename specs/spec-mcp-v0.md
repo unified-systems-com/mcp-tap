@@ -120,11 +120,13 @@ discovery path MCP clients follow (contract 2, A1).
 
 **What the route needs from core before it serves.** Three things outside this plugin, each refused until it
 is in place: the four agent tool bounds in the boot profile's `ai.bounds` (`req-tap-ai-bounds`,
-`req-boot-ai-section`), without which `api_route on mcp` refuses (`req-mcp-tools-4`); TAP's agent
-authorization server, switched on by the boot profile's `auth.agent_oauth` section with an `oidc_signing_key`
-install secret declared in its `secrets` list (`req-tap-auth-oauth-server`,
+`req-boot-ai-section`), without which `api_route on mcp` refuses (`req-mcp-tools-4`); a source of credentials,
+one or both of: TAP's agent authorization server, switched on by the boot profile's `auth.agent_oauth` section
+with an `oidc_signing_key` install secret declared in its `secrets` list (`req-tap-auth-oauth-server`,
 `tap_auth/specs/spec-tap-auth-agent-oauth-v0.md`), without which `register_oauth_client` refuses and no client can
-hold a bearer token; and the `mcp` Receiver node, which `manage.py boot` reconciles and a plain restart does not,
+hold a TAP-issued bearer token; or an upstream issuer declared in `auth.idp_jwt` with its users linked
+(`req-tap-auth-idp-jwt`, core 0.8.0; Teleport MCP access is the first), whose signed JWTs the route accepts as the
+`idp_jwt` kind; and the `mcp` Receiver node, which `manage.py boot` reconciles and a plain restart does not,
 before the route's configuration can be saved (`req-mcp-configuration`). The README's "Switching the route on"
 gives the operator's order.
 

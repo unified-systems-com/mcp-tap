@@ -54,6 +54,28 @@ def test_bearer_reaches_the_operation_as_the_human(reader: Any, monkeypatch: pyt
     assert seen == {"user": reader, "kind": "oauth_bearer"}
 
 
+@pytest.mark.spec("req-mcp-route-2")
+def test_an_idp_jwt_credential_reaches_the_operation_as_the_human(reader: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Core's idp_jwt kind (Teleport MCP access, unified-systems-com/tap#1991) is accepted on this route."""
+    seen: dict[str, Any] = {}
+    real = protocol.handle
+
+    def spy(request: Any, body: bytes, **kwargs: Any) -> Any:
+        seen["user"] = request.user
+        seen["kind"] = request.tap_credential.kind
+        return real(request, body, **kwargs)
+
+    monkeypatch.setattr(protocol, "handle", spy)
+    assert rpc(reader, "tools/list", kind="idp_jwt").status_code == 200
+    assert seen == {"user": reader, "kind": "idp_jwt"}
+
+
+@pytest.mark.spec("req-mcp-tools-7")
+def test_an_idp_jwt_credential_without_a_ceiling_is_a_wiring_fault(reader: Any) -> None:
+    """The no-ceiling check holds for the new kind too: never "unlimited"."""
+    assert rpc(reader, "tools/list", kind="idp_jwt", scopes=None).status_code == 500
+
+
 @pytest.mark.spec("req-mcp-route-3")
 @pytest.mark.parametrize("method", ["GET", "PUT", "DELETE", "OPTIONS"])
 def test_only_post_is_routed(reader: Any, method: str, monkeypatch: pytest.MonkeyPatch) -> None:

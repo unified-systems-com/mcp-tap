@@ -51,6 +51,11 @@ class TestListingIsTheIntersection:
     def test_token_scopes_narrow_the_listing(self, reader: Any) -> None:
         assert _listed(rpc(reader, "tools/list", scopes=("grid.read",))) == [ECHO]
 
+    def test_an_idp_jwt_issuers_scopes_narrow_the_listing_the_same_way(self, reader: Any) -> None:
+        # An idp_jwt request's ceiling is its issuer's fixed scopes (core, req-tap-auth-idp-jwt-5).
+        assert _listed(rpc(reader, "tools/list", kind="idp_jwt", scopes=("grid.read",))) == [ECHO]
+        assert _listed(rpc(reader, "tools/list", kind="idp_jwt")) == [DESCRIBE, ECHO]
+
     def test_delegate_holder_with_covering_token_lists_and_calls(self, reader: Any, ran: Ran) -> None:
         # ai.delegate is held by the human and is never a token scope: READER_SCOPES leaves it out.
         assert "ai.delegate" not in READER_SCOPES

@@ -6,6 +6,9 @@ authenticate with an OAuth bearer token issued by TAP itself, or, behind a front
 access, with the front door's signed JWT (core's `idp_jwt` credential kind, configured in the boot record's
 `auth.idp_jwt`).
 
+It requires TAP core 0.8.0 or later (`requires_tap` in `tap_plugin/mcp/tap-plugin.toml`): 0.8.0 is the
+first core release with the `idp_jwt` kind, and an older core refuses it when this plugin loads.
+
 Read first: `specs/spec-mcp-v0.md`. The code is in `tap_plugin/mcp/`:
 
 - `api.py`: the one route and its check order (switch, method, credential, configuration, ceiling, `Origin`, body);
@@ -29,7 +32,7 @@ second without `next_cursor`. That grid held no stored Search, so `grid.search.r
 ## Which tools to list
 
 The route serves only the tools its `tools` setting names, and a call also needs the human to hold, and the token to
-cover, every capability the tool declares. Each tool declares its whole set (tap#1847, in core 0.7.1, this plugin's floor). Register the OAuth client
+cover, every capability the tool declares. Each tool declares its whole set (tap#1847, since core 0.7.1). Register the OAuth client
 with a `--scope` for each capability the listed tools need: Claude Code sends no `scope`, so the client's default
 scopes are what its token carries.
 
@@ -40,9 +43,9 @@ scopes are what its token carries.
 | `grid.search.list`, `grid.search.describe` | `grid.read` | |
 | `cares.run.inspect` | `grid.read` | One run per call |
 | `plugins.list` | `plugins.read`, `grid.read` | |
-| `grid.history.timeline` | `grid.read_history`, `grid.read` | Declares `grid.read_history` from core 0.7.1, this plugin's floor (tap#1847) |
+| `grid.history.timeline` | `grid.read_history`, `grid.read` | Declares `grid.read_history` since core 0.7.1 (tap#1847) |
 | `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
-| `grid.query`, `grid.search.run` | `grid.read` | They page by cursor (tap#1851, in core 0.7.1, this plugin's floor; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor` |
+| `grid.query`, `grid.search.run` | `grid.read` | They page by cursor (tap#1851, since core 0.7.1; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor` |
 
 A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
 --scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
