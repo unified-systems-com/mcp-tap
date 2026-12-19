@@ -6,7 +6,7 @@ plugin_version = "0.1.3" # x-release-please-version
 # tool's whole capability set (tap#1847), cursor paging for grid.query and grid.search.run (tap#1851)
 # and the boot-record identity note (tap#1759). The floor is now v0.8.0, the first core release carrying the
 # `idp_jwt` credential kind (tap#1991) that /api/mcp/ accepts; an older core refuses the kind at import.
-requires_tap = ">=0.8.0"
+requires_tap = ">=0.9.0"
 slug = "mcp"
 name = "TAP MCP"
 description = "The Model Context Protocol endpoint at /api/mcp/, carrying tap_ai registry tools to OAuth-authenticated agents."
