@@ -96,7 +96,7 @@ This plugin adds no other guard.
 | req-mcp-real-client | [A Real Client](#a-real-client) | Proposed | Claude Code end to end, after tap-auth's OAuth lands (X1, `req-tap-ai-mcp-3`) |
 | req-mcp-streaming | [Streaming And Sessions](#backlog) | Backlog | SSE, resumable streams, `Mcp-Session-Id` (D2) |
 | req-mcp-resources-prompts | [Resources And Prompts](#backlog) | Backlog | Not asked for |
-| req-mcp-write-tools | [Write Tools](#backlog) | Backlog | Phase 1 is read-only (`req-ai-readonly-v0`) |
+| req-mcp-write-tools | [Write Tools](#write-tools) | Proposed | A listed `write`-class tool is served as a read tool is; class shown as MCP annotations; input-dependent scopes step up |
 | req-mcp-browser-clients | [Browser Clients](#backlog) | Backlog | CORS for browser-based clients; v0 serves none |
 | req-mcp-endpoint-tokens | [Endpoint-Restricted Tokens](#backlog) | Backlog | Opt-in per-endpoint audience (owner ruling Q8c) |
 
@@ -182,12 +182,11 @@ falls back to an empty or default list.
 #### Implementation
 
 - `tap_plugin/mcp/configuration.py`: `CONFIG_SCHEMA`, a JSON Schema in which both fields are required.
-  `tools` is an array of strings. A validator rejects any name `tap_ai.registry` does not hold, and any tool whose
-  class is not `read` (`tap_ai.registry.ToolClass.READ`). That is where phase 1's read-only promise
-  (`req-ai-readonly-v0`) is first enforced for this route.
-- The class is checked again on every request: before the configured list is passed to the registry as
-  `listed=`, any name whose registered class is no longer `read`, or which is no longer registered, is dropped.
-  So a saved configuration can never expose a tool reclassified by a later release.
+  `tools` is an array of strings. A validator rejects any name `tap_ai.registry` does not hold. A tool's class
+  is not checked: a `write` tool is served when the list names it (`req-mcp-write-tools`).
+- Registration is checked again on every request: before the configured list is passed to the registry as
+  `listed=`, any name no longer registered is dropped. So a saved configuration never names a tool a later
+  release removed.
   `allowed_origins` is an array of origin strings (`scheme://host[:port]`, no path).
 - `api_route_preflight()` returns the missing pieces (no configuration, or a required field absent), so
   `manage.py api_route on mcp` refuses until the configuration is saved.
@@ -200,9 +199,9 @@ falls back to an empty or default list.
 | --- | --- | :---: | --- | --- |
 | req-mcp-configuration-1 | Nothing Serves Unconfigured | Proposed | With no saved configuration, or one missing `tools` or `allowed_origins`, `manage.py api_route on mcp` refuses and names each missing field. | |
 | req-mcp-configuration-2 | Unknown Tool Refused | Proposed | Writing a configuration whose `tools` names a tool the registry does not hold is refused, naming that tool; nothing is saved. | Q16a. |
-| req-mcp-configuration-5 | Read Tools Only | Proposed | Writing a configuration whose `tools` names a registered tool whose class is not `read` is refused, naming it; nothing is saved. | `req-ai-readonly-v0`. Review finding, PR #3. |
+| req-mcp-configuration-5 | Read Tools Only | Retired | Was: writing a configuration whose `tools` names a registered tool whose class is not `read` is refused. Retired by `req-mcp-write-tools`: a listed write tool is served. | `req-ai-readonly-v0`. Review finding, PR #3. |
 | req-mcp-configuration-4 | Fails Closed While On | Proposed | With the route switched on and serving, deleting the configuration, or saving one that fails the schema by another path, makes the next request answer `404` before dispatch; no tool runs. | Review finding, PR #3. |
-| req-mcp-configuration-6 | Read-Only Per Request | Proposed | With a saved configuration naming a `read` tool, reclassifying that tool as non-`read` in the registry, with the configuration unchanged, makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool; it does not run. | Review, PR #3. |
+| req-mcp-configuration-6 | Still Registered Per Request | Proposed | With a saved configuration naming a registered tool, removing that tool from the registry, with the configuration unchanged, makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool; it does not run. A tool's class is not part of this check since `req-mcp-write-tools`. | Review, PR #3. |
 | req-mcp-configuration-3 | Live Edits | Proposed | With the route serving, removing a tool from `tools` makes the next `tools/list` omit it and the next `tools/call` of it answer as an unknown tool, with no reload. | l1. |
 
 ---
@@ -465,7 +464,7 @@ RID: `req-mcp-security`
 
 Status: `Proposed`
 
-This follows the MCP security best practices (2026-07-28 revision) as they apply to a stateless, read-only
+This follows the MCP security best practices (2026-07-28 revision) as they apply to a stateless
 server that accepts tokens from its own authorization server:
 
 - **No token passthrough.** The route never reads, forwards or logs the bearer token. It sees only
@@ -564,10 +563,61 @@ waits on tap-auth's OAuth build.
 
 ---
 
+### Write Tools
+----
+RID: `req-mcp-write-tools`
+
+Status: `Proposed`
+
+A registry tool whose class is `write` is carried like any other once the install lists it (core's
+`req-tap-ai-write-tools`, which replaced `req-ai-readonly-v0`'s phase-1 promise for the registry). The route adds
+no rule of its own for a write: the registry decides who may call it, under which scopes, and what is recorded,
+exactly as it does for a read. Three things are this plugin's:
+
+1. **The install's `tools` list is the switch.** A write tool that is registered, and that the person holds, is
+   not served until an operator names it in `tools`. No shipped or example configuration names one.
+2. **The class is shown as a hint.** Each `tools/list` entry carries MCP `annotations`: `readOnlyHint` is true for
+   a `read` tool and false for a `write` tool; `destructiveHint` is true for a `write` tool, because the
+   registry's class does not say whether a write can remove anything and the cautious hint is the honest one;
+   `openWorldHint` is false for both, since no tool reaches outside the install. These are hints for a client's
+   own prompts and never a control: a client that ignores them gains nothing, because the registry authorizes
+   every call.
+3. **A scope only some inputs need is a step-up when it is needed.** A tool may declare a capability only some of
+   its inputs need (core's `may_require`; a GRIFT document needs `grid.delete` only when it removes something).
+   Such a capability hides nothing in `tools/list`. When an input needs it, the person holds it and the token's
+   scopes omit it, the registry answers `insufficient_scope` naming it, and the route answers `403` with the same
+   `WWW-Authenticate` challenge as for a missing required scope (`req-mcp-tools`). An OAuth client can
+   re-authorize for the named scope. An `idp_jwt` caller cannot: its scopes are fixed by the issuer's entry in the
+   boot record, so for that caller the `403` names what an operator would have to add there.
+
+What a write tool may do, what it records and who it acts as are core's (`spec-tap-ai-v0.md`,
+`req-tap-ai-write-tools`; for GRIFT submission, `spec-grid-import-grift.md`). A person without the tool's required
+capabilities does not see it and is answered as for an unknown tool, as for any tool (`req-mcp-tools-3`).
+
+#### Implementation
+
+- `tap_plugin/mcp/tools.py`: `listable()` keeps each configured name still registered, whatever its class;
+  `annotations(tool)` maps the registry class to the three hints; `call_tool` is unchanged, since it already
+  turns the registry's `insufficient_scope` into the `403` challenge.
+- `tap_plugin/mcp/configuration.py`: `registry_errors()` names only a tool the registry does not hold.
+- The manifest's `requires_tap` floor is the first core release that registers a write tool and raises
+  `insufficient_scope` for a `may_require` capability.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-mcp-write-tools-1 | A Listed Write Tool Is Served | Proposed | With a `write`-class tool named in `tools`, the configuration is valid; a person holding its required capabilities, with a token covering them, sees it in `tools/list` and `tools/call` runs it, in both revisions. A person who lacks a required capability does not see it and is answered as for an unknown tool. | |
+| req-mcp-write-tools-2 | The List Is The Switch | Proposed | A registered `write`-class tool not named in `tools` is absent from `tools/list` and `tools/call` of it answers as an unknown tool, for a person who holds every capability; it does not run. | |
+| req-mcp-write-tools-3 | The Class Is A Hint | Proposed | In both revisions each `tools/list` entry carries `annotations`: `readOnlyHint: true`, `destructiveHint: false` for a `read` tool; `readOnlyHint: false`, `destructiveHint: true` for a `write` tool; `openWorldHint: false` for both. | |
+| req-mcp-write-tools-4 | A Missing Required Scope Steps Up | Proposed | For a person holding `grid.write` whose token omits it, `tools/call` of a write tool requiring it is answered `403` with `insufficient_scope` and `scope="grid.write"`, in both revisions; the tool does not run. | Core `req-tap-auth-oauth-scopes-2`. |
+| req-mcp-write-tools-5 | An Input-Dependent Scope Steps Up | Proposed | For a write tool declaring `grid.delete` as needed by some inputs, and a token covering its required set and not `grid.delete`: the tool is listed; an input that does not need it runs; an input that needs it is answered `403` with `insufficient_scope` and `scope="grid.delete"`, in both revisions, and the tool does not run; with the scope, the same input runs. | Core `req-tap-ai-tool-may-require-3`, `req-tap-auth-oauth-scopes-5`. |
+
+---
+
 ### Backlog
 
 - `req-mcp-streaming`: server-sent events, resumable streams and `Mcp-Session-Id` sessions. Out by D2.
 - `req-mcp-resources-prompts`: MCP resources and prompts. Not asked for.
-- `req-mcp-write-tools`: tools that write. Phase 1 is read-only (`req-ai-readonly-v0`).
 - `req-mcp-endpoint-tokens`: opt-in tokens restricted to particular endpoints (owner ruling Q8c).
 - `req-mcp-browser-clients`: browser-based MCP clients, which need CORS on the route. v0 serves none.

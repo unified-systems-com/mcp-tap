@@ -8,10 +8,10 @@ none).
 (``req-tap-api-route-switch-5``). Core checks it at boot (``tap_cares.run_configuration.check_declaration``),
 validates every write of the ``mcp`` RunConfiguration against :data:`CONFIG_SCHEMA`, and validates it again on
 every read (``tap_cares.receivers.nodes.route_settings``). :func:`schema_errors` is the same structural check,
-for this plugin's own diagnostics. :func:`validate_configuration` adds the registry checks: an unknown tool
-name, or a tool whose class is not ``read`` (``req-ai-readonly-v0``), is named. ``api_route on mcp`` refuses
-on them through the preflight. Refusing them when the configuration is written (req-mcp-configuration-2, -5)
-is deferred by owner ruling Q-V; until then the per-request recheck (req-mcp-configuration-6) is the guard.
+for this plugin's own diagnostics. :func:`validate_configuration` adds the registry check: an unknown tool
+name is named. ``api_route on mcp`` refuses on it through the preflight. Refusing it when the configuration is
+written (req-mcp-configuration-2) is deferred by owner ruling Q-V; until then the per-request recheck
+(req-mcp-configuration-6) is the guard. A tool's class is not checked (req-mcp-write-tools).
 """
 
 from __future__ import annotations
@@ -75,29 +75,24 @@ def schema_errors(data: Any) -> list[str]:
 
 
 def registry_errors(tools: Any) -> list[str]:
-    """Each configured tool name the registry does not hold, or holds as a non-``read`` tool."""
+    """Each configured tool name the registry does not hold.
+
+    A tool's class is not checked: a write tool is exposed when the install lists it (req-mcp-write-tools).
+    """
     from tap_ai import registry
 
     if not isinstance(tools, list):
         return []
-    held = {tool.name: tool for tool in registry.all_tools()}
-    problems: list[str] = []
-    for name in tools:
-        if not isinstance(name, str):
-            continue
-        tool = held.get(name)
-        if tool is None:
-            problems.append(f"tools names {name!r}, which tap_ai's registry does not hold")
-        elif tool.tool_class is not registry.ToolClass.READ:
-            problems.append(
-                f"tools names {name!r}, a {tool.tool_class.value!r}-class tool; only read tools may be exposed "
-                "while req-ai-readonly-v0 stands"
-            )
-    return problems
+    held = {tool.name for tool in registry.all_tools()}
+    return [
+        f"tools names {name!r}, which tap_ai's registry does not hold"
+        for name in tools
+        if isinstance(name, str) and name not in held
+    ]
 
 
 def validate_configuration(data: Any) -> list[str]:
-    """Every reason ``data`` must not serve: its schema failures, then each unknown or non-``read`` tool named.
+    """Every reason ``data`` must not serve: its schema failures, then each unknown tool named.
 
     ``api_route on mcp`` refuses on any of them (the preflight). It is not yet called when the configuration is
     written: req-mcp-configuration-2 and -5 are deferred by owner ruling Q-V.
