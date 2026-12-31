@@ -2,12 +2,14 @@
 
 Every listing and call goes through ``tap_ai.registry`` as the request's bound caller, whose ``scope_ceiling`` is
 the one place the token's scopes reach the registry. This module adds only the install's ``tools`` list as the
-outer bound (``listed=``), rechecked on every request so a tool no longer registered, or no longer ``read``, is
-dropped before the registry sees the list (req-mcp-configuration-6). The registry makes every decision about
-identity, capability and scope, and writes the one ``tap_ai.tool_call`` record per call (req-mcp-audit).
+outer bound (``listed=``), rechecked on every request so a tool no longer registered is dropped before the
+registry sees the list (req-mcp-configuration-6). A write tool is carried like a read tool once the install lists
+it (req-mcp-write-tools): the install's list is the switch, and this module adds no class check of its own. The
+registry makes every decision about identity, capability and scope, and writes the one ``tap_ai.tool_call``
+record per call (req-mcp-audit).
 
 Mapping (the MCP tools contract, both revisions): a registry tool becomes ``name``, ``description``,
-``inputSchema`` and ``outputSchema``. A successful call becomes ``structuredContent`` holding the output, plus
+``inputSchema``, ``outputSchema`` and ``annotations``, the hints its registry class gives. A successful call becomes ``structuredContent`` holding the output, plus
 one ``text`` block of the same output as JSON. A call that ran and failed becomes ``isError: true`` with a
 ``text`` explanation. Only an unknown tool, the ``ai.delegate`` gate, a missing actor and the step-up are
 JSON-RPC errors.
@@ -35,13 +37,21 @@ _NOT_RUN: Final[frozenset[ErrorCode]] = frozenset(
 
 
 def listable(configured: Iterable[str]) -> list[str]:
-    """The configured names still registered as ``read`` tools, in configured order (req-mcp-configuration-6)."""
-    held = {tool.name: tool for tool in registry.all_tools()}
-    return [
-        name
-        for name in configured
-        if (tool := held.get(name)) is not None and tool.tool_class is registry.ToolClass.READ
-    ]
+    """The configured names still registered, in configured order (req-mcp-configuration-6)."""
+    held = {tool.name for tool in registry.all_tools()}
+    return [name for name in configured if name in held]
+
+
+def tool_annotations(tool: registry.Tool) -> dict[str, bool]:
+    """The MCP tool annotations for ``tool``'s registry class (req-mcp-write-tools-3).
+
+    Hints for the client's own prompts, never a control: the registry authorizes every call whatever a client
+    does with them. A ``read`` tool is ``readOnlyHint``. A ``write`` tool is not, and is ``destructiveHint``
+    because the registry's class does not say whether a write can remove anything, so the cautious hint is the
+    honest one. Neither reaches outside this install, so ``openWorldHint`` is false for both.
+    """
+    read_only = tool.tool_class is registry.ToolClass.READ
+    return {"readOnlyHint": read_only, "destructiveHint": not read_only, "openWorldHint": False}
 
 
 def list_tools(caller: CallerContext, configured: Iterable[str]) -> list[dict[str, Any]]:
@@ -52,6 +62,7 @@ def list_tools(caller: CallerContext, configured: Iterable[str]) -> list[dict[st
             "description": tool.description,
             "inputSchema": tool.input_schema,
             "outputSchema": tool.output_schema,
+            "annotations": tool_annotations(tool),
         }
         for tool in registry.list_tools(caller, listed=listable(configured))
     ]

@@ -24,8 +24,8 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    # Pinned to tap v0.8.0 (a2ed6c6a), with the manifest floor, like ci.yml: the release/attestation lane must
+    # Pinned to tap v0.10.0-rc.1 (2ec96262), with the manifest floor, like ci.yml: the release/attestation lane must
     # not ride a mutable ref. Move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@a2ed6c6a1fb2dd623dc4b9db98be9eb0a1095b67
+    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@2ec962621b5826807c46a040c4c0dda9374ae2cc
     with:
       plugin_slug: mcp

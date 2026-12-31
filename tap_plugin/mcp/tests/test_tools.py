@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from django.test import override_settings
 from mcp_types.jsonrpc import INVALID_PARAMS
 from mcp_types.methods import validate_server_result
 from tap_plugin.mcp.protocol import LEGACY, MODERN

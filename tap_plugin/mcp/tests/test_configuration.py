@@ -1,16 +1,15 @@
-"""Operator settings: required, read live, failing closed, read-only per request (req-mcp-configuration).
+"""Operator settings: required, read live, failing closed, rechecked per request (req-mcp-configuration).
 
 Every configuration here is a real ``RunConfiguration`` of the ``mcp`` Receiver node (``support.RouteConfiguration``),
 read by core's ``route_settings``; ``api_route on`` is ``tap_api.switch.set_serving``, which runs the installed
-app's real preflight. Refusing an unknown or non-``read`` tool when the configuration is WRITTEN
-(req-mcp-configuration-2, -5) is deferred by owner ruling Q-V: the tests tagged with those ACIDs check
+app's real preflight. Refusing an unknown tool when the configuration is WRITTEN (req-mcp-configuration-2) is
+deferred by owner ruling Q-V: the test tagged with that ACID checks
 :func:`~tap_plugin.mcp.configuration.validate_configuration`, which the preflight applies, not a write-time refusal.
+A write tool in the list is valid (req-mcp-write-tools; ``test_write_tools.py``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -23,7 +22,6 @@ from tap_plugin.mcp.tests.support import DESCRIBE, ECHO, UNLISTED, Ran, RouteCon
 
 from tap_ai import registry
 from tap_ai.bounds import BOUND_NAMES
-from tap_ai.registry import ToolClass
 
 ALL_BOUNDS = dict.fromkeys(BOUND_NAMES, 1000)
 
@@ -34,18 +32,6 @@ def app_config() -> McpConfig:
     config = apps.get_app_config(API_LABEL)
     assert isinstance(config, McpConfig)
     return config
-
-
-@pytest.fixture
-def write_class_echo() -> Iterator[None]:
-    """Reclassify the echo tool as write in place, as a later release might; the registry refuses to register one."""
-    saved = registry._reset_for_tests()
-    registry._restore_for_tests(saved)
-    registry._REGISTRY[ECHO] = replace(registry._REGISTRY[ECHO], tool_class=ToolClass.WRITE)
-    try:
-        yield
-    finally:
-        registry._REGISTRY[ECHO] = replace(registry._REGISTRY[ECHO], tool_class=ToolClass.READ)
 
 
 @pytest.mark.spec("req-mcp-configuration-1")
@@ -140,14 +126,6 @@ def test_unknown_tool_refused_by_name() -> None:
     assert configuration.validate_configuration({"tools": [DESCRIBE], "allowed_origins": []}) == []
 
 
-@pytest.mark.spec("req-mcp-configuration-5")
-def test_non_read_tool_refused_by_name(write_class_echo: None) -> None:
-    problems = configuration.validate_configuration({"tools": [DESCRIBE, ECHO], "allowed_origins": []})
-    assert len(problems) == 1
-    assert repr(ECHO) in problems[0]
-    assert "write" in problems[0]
-
-
 def test_schema_refuses_bad_shapes() -> None:
     for bad in (
         [],
@@ -195,17 +173,7 @@ def test_live_edits_take_effect_on_the_next_request(reader: Any, route_config: A
 
 @pytest.mark.django_db
 @pytest.mark.spec("req-mcp-configuration-6")
-class TestReadOnlyPerRequest:
-    def test_reclassified_tool_is_dropped(
-        self, reader: Any, route_config: Any, ran: Ran, write_class_echo: None
-    ) -> None:
-        route_config.value = {"tools": [DESCRIBE, ECHO], "allowed_origins": []}
-        names = [t["name"] for t in payload(rpc(reader, "tools/list"))["result"]["tools"]]
-        assert names == [DESCRIBE]
-        response = rpc(reader, "tools/call", {"name": ECHO, "arguments": {"word": "hi"}})
-        assert payload(response)["error"]["data"]["code"] == "unknown_tool"
-        assert ran.names == []
-
+class TestStillRegisteredPerRequest:
     def test_unregistered_tool_is_dropped(self, reader: Any, route_config: Any) -> None:
         route_config.value = {"tools": [DESCRIBE, UNLISTED], "allowed_origins": []}
         saved_registry = registry._reset_for_tests()

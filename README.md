@@ -1,13 +1,13 @@
 # mcp-tap
 
 The TAP MCP plugin (slug `mcp`). It serves the Model Context Protocol at `POST /api/mcp/` on a TAP
-instance, carrying the read tools of TAP's `tap_ai` registry to agents (Claude Code first) that
+instance, carrying the tools of TAP's `tap_ai` registry that the install lists to agents (Claude Code first) that
 authenticate with an OAuth bearer token issued by TAP itself, or, behind a front door such as Teleport MCP
 access, with the front door's signed JWT (core's `idp_jwt` credential kind, configured in the boot record's
 `auth.idp_jwt`).
 
-It requires TAP core 0.8.0 or later (`requires_tap` in `tap_plugin/mcp/tap-plugin.toml`): 0.8.0 is the
-first core release with the `idp_jwt` kind, and an older core refuses it when this plugin loads.
+It requires TAP core 0.10.0-rc.1 or later (`requires_tap` in `tap_plugin/mcp/tap-plugin.toml`): that is the
+first core release whose registry holds a tool that writes, which this plugin serves once an install lists it.
 
 Read first: `specs/spec-mcp-v0.md`. The code is in `tap_plugin/mcp/`:
 
@@ -47,7 +47,24 @@ scopes are what its token carries.
 | `health.report` | `health.read` | Admin-only capability (`tap_admin`); owner ruling 2026-12-07, "Expose the health check through mcp" |
 | `grid.query`, `grid.search.run` | `grid.read` | They page by cursor (tap#1851, since core 0.7.1; owner rulings Q21a, Q22a), each page but the last carrying `next_cursor` |
 
-A dev or proof install that lists all of them registers its client with `--scope grid.read --scope grid.discover
+### Tools that write
+
+Since core 0.10 the registry holds a tool that changes the grid, and this route serves it once the install's
+`tools` setting names it (`req-mcp-write-tools`). Nothing lists it by default. The list is by name: a listed tool is served whatever its class, so review the
+list when you upgrade core. List a tool that writes only where agents are
+meant to write.
+
+| Tool | Capabilities (scopes) | Notes |
+| --- | --- | --- |
+| `grid.grift.validate` | `grid.import_grift`, `grid.read` | Checks a GRIFT document and changes nothing |
+| `grid.grift.submit` | `grid.import_grift`, `grid.read`, `grid.write`; `grid.delete` or `grid.purge` only for a document that removes something | Imports a GRIFT document as the person. A document that needs a scope the token lacks is answered `403` naming it |
+
+The person must hold each capability as well as `ai.delegate`: a token's scopes narrow what the person holds and
+never add to it. Register a client for writing with `--scope grid.import_grift --scope grid.read --scope
+grid.write`, and add `--scope grid.delete` only if its documents are meant to remove things. Each tool entry
+carries MCP annotations (`readOnlyHint`, `destructiveHint`), so a client can ask before it calls a tool that writes.
+
+A dev or proof install that lists all of the read tools registers its client with `--scope grid.read --scope grid.discover
 --scope grid.read_history --scope plugins.read --scope health.read`. Every tool runs synchronously inside the
 request: none queues work (tap#1804).
 
