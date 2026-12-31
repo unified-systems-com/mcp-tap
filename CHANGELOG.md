@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.4](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.3...v0.1.4) (2026-12-31)
+
+
+### Features
+
+* **mcp:** serve a listed write tool, with class hints and input-dependent step-up ([b021230](https://github.com/unified-systems-com/mcp-tap/commit/b02123007f1b91bbdd647d20f944a708ff71ede3))
+
+
+### Bug Fixes
+
+* **mcp:** declare install.offline in the CI boot record ([0b6db47](https://github.com/unified-systems-com/mcp-tap/commit/0b6db47c7c6f8f502d225964c92bc7d7c388783e))
+* **mcp:** rename the hint helper; say the tools list is by name ([955b5fe](https://github.com/unified-systems-com/mcp-tap/commit/955b5fefb5edb3b6a11550d32b9a6dd5daff5bbc))
+
+
+### Documentation
+
+* **mcp:** name both accepted credential kinds in the acceptance rows ([ca91f63](https://github.com/unified-systems-com/mcp-tap/commit/ca91f638c4921568aee4560fafc7d0f70926490e))
+
 ## [0.1.3](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.2...v0.1.3) (2026-12-16)
 
 
