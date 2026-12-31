@@ -147,8 +147,8 @@ gives the operator's order.
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-mcp-route-1 | Bearer Only | Proposed | With the mount on, a `POST /api/mcp/` carrying only a valid session cookie is answered `401` with the `resource_metadata` challenge above, and no handler code runs. | Contract 2, §4 step 5 and A1. |
-| req-mcp-route-2 | Runs As The Token's Human | Proposed | A `POST /api/mcp/` with a valid bearer token reaches the operation with `request.user` equal to the token's human and `request.tap_credential.kind == "oauth_bearer"`. | Until tap-auth lands, a test stub sets both, per the resolver contract. |
+| req-mcp-route-1 | Token Credentials Only | Proposed | With the mount on, a `POST /api/mcp/` carrying only a valid session cookie is answered `401` with the `resource_metadata` challenge above, and no handler code runs. | Contract 2, §4 step 5 and A1. |
+| req-mcp-route-2 | Runs As The Token's Human | Proposed | A `POST /api/mcp/` with a valid TAP-issued bearer token, or a valid signed JWT from an issuer declared in `auth.idp_jwt`, reaches the operation with `request.user` equal to the credential's human and `request.tap_credential.kind` equal to `"oauth_bearer"` or `"idp_jwt"` respectively. | The tests set both, per the resolver contract; `idp_jwt` added 2026-12-15 (unified-systems-com/tap#1990). |
 | req-mcp-route-3 | POST Only | Proposed | `GET`, `PUT`, `DELETE` and `OPTIONS` on `/api/mcp/` are answered `405`, and no handler code runs; no response from the route, of any method, carries an `Access-Control-*` header. | No browser clients in v0. Review, PR #3. |
 | req-mcp-route-4 | Off Means Not Found | Proposed | With the switch off, every request to `/api/mcp/` is answered `404`, whatever credential it carries. | `tap_api`'s, cited. |
 
@@ -404,7 +404,7 @@ the MCP tools contract (2026-07-28 and 2025-11-25):
 | req-mcp-tools-5 | Delegate Gate Before Any Name | Proposed | For a human without `ai.delegate`, `tools/call` of `grid.schema.describe` (configured and held), of a registered but unconfigured tool, and of an unregistered name each get the identical `capability_denied` naming only `ai.delegate`, with no scope challenge and no `known` list; `tools/list` is empty. | Review finding, PR #3; `req-tap-ai-mcp-9`. |
 | req-mcp-tools-6 | Results Are MCP Results | Proposed | For `grid.schema.describe` in both revisions: `tools/list` shows `inputSchema` and `outputSchema` from the registry; a successful `tools/call` returns `structuredContent` equal to the registry output plus a `text` block of the same JSON, and `resultType: "complete"` under 2026-07-28; a call with input the tool rejects returns `isError: true` with a `text` explanation, not a JSON-RPC error. One example of each is in `tap_plugin/mcp/tests/examples/`. | Review, PR #3. |
 | req-mcp-tools-3 | Unknown Is Unknown | Proposed | For a human holding `ai.delegate`: a tool not in `tools`, a tool the human lacks, and an unregistered name each get the same unknown-tool error, with the same `known` list. A human without `ai.delegate` gets `req-mcp-tools-5` instead. | One disclosure set. Scoped to `ai.delegate` holders after review, PR #3. |
-| req-mcp-tools-7 | Ceiling Required | Proposed | A bearer request reaching the operation with a bound context whose `scope_ceiling` is `None` is answered `500` with no detail, and no tool runs; with an empty ceiling, `tools/list` is empty. | Review, PR #3: no ceiling never means unlimited here. |
+| req-mcp-tools-7 | Ceiling Required | Proposed | An `oauth_bearer` or `idp_jwt` request reaching the operation with a bound context whose `scope_ceiling` is `None` is answered `500` with no detail, and no tool runs; with an empty ceiling, `tools/list` is empty. | Review, PR #3: no ceiling never means unlimited here. |
 | req-mcp-tools-4 | Bounds Required | Proposed | With `TAP_AI_BOUNDS` unset, `api_route on mcp` refuses, naming it. | `req-tap-ai-bounds`. |
 
 ---
