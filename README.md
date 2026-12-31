@@ -50,7 +50,8 @@ scopes are what its token carries.
 ### Tools that write
 
 Since core 0.10 the registry holds a tool that changes the grid, and this route serves it once the install's
-`tools` setting names it (`req-mcp-write-tools`). Nothing lists it by default. List it only where agents are
+`tools` setting names it (`req-mcp-write-tools`). Nothing lists it by default. The list is by name: a listed tool is served whatever its class, so review the
+list when you upgrade core. List a tool that writes only where agents are
 meant to write.
 
 | Tool | Capabilities (scopes) | Notes |

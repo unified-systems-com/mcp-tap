@@ -42,7 +42,7 @@ def listable(configured: Iterable[str]) -> list[str]:
     return [name for name in configured if name in held]
 
 
-def annotations(tool: registry.Tool) -> dict[str, bool]:
+def tool_annotations(tool: registry.Tool) -> dict[str, bool]:
     """The MCP tool annotations for ``tool``'s registry class (req-mcp-write-tools-3).
 
     Hints for the client's own prompts, never a control: the registry authorizes every call whatever a client
@@ -62,7 +62,7 @@ def list_tools(caller: CallerContext, configured: Iterable[str]) -> list[dict[st
             "description": tool.description,
             "inputSchema": tool.input_schema,
             "outputSchema": tool.output_schema,
-            "annotations": annotations(tool),
+            "annotations": tool_annotations(tool),
         }
         for tool in registry.list_tools(caller, listed=listable(configured))
     ]

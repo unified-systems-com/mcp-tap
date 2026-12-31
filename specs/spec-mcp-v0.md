@@ -399,7 +399,7 @@ the MCP tools contract (2026-07-28 and 2025-11-25):
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-mcp-tools-1 | Listing Is The Intersection | Proposed | `tools/list` shows exactly the configured tools whose whole declared capability set the human holds and the token's scopes cover; nothing for a human without `ai.delegate`. | `req-tap-ai-mcp-7`. |
+| req-mcp-tools-1 | Listing Is The Intersection | Proposed | `tools/list` shows exactly the configured tools whose whole declared capability set the human holds and the token's scopes cover; nothing for a human without `ai.delegate`. A capability only some inputs need (`may_require`) is not part of that set and hides nothing (`req-mcp-write-tools-5`). | `req-tap-ai-mcp-7`. |
 | req-mcp-tools-2 | Step-Up Named | Proposed | With a human holding `grid.discover` and a token without it, `tools/call` of `grid.schema.describe` is answered `403` with `insufficient_scope` and `scope="grid.discover"`, and the tool does not run. | `req-tap-ai-mcp-9`. |
 | req-mcp-tools-5 | Delegate Gate Before Any Name | Proposed | For a human without `ai.delegate`, `tools/call` of `grid.schema.describe` (configured and held), of a registered but unconfigured tool, and of an unregistered name each get the identical `capability_denied` naming only `ai.delegate`, with no scope challenge and no `known` list; `tools/list` is empty. | Review finding, PR #3; `req-tap-ai-mcp-9`. |
 | req-mcp-tools-6 | Results Are MCP Results | Proposed | For `grid.schema.describe` in both revisions: `tools/list` shows `inputSchema` and `outputSchema` from the registry; a successful `tools/call` returns `structuredContent` equal to the registry output plus a `text` block of the same JSON, and `resultType: "complete"` under 2026-07-28; a call with input the tool rejects returns `isError: true` with a `text` explanation, not a JSON-RPC error. One example of each is in `tap_plugin/mcp/tests/examples/`. | Review, PR #3. |
@@ -575,7 +575,7 @@ no rule of its own for a write: the registry decides who may call it, under whic
 exactly as it does for a read. Three things are this plugin's:
 
 1. **The install's `tools` list is the switch.** A write tool that is registered, and that the person holds, is
-   not served until an operator names it in `tools`. No shipped or example configuration names one.
+   not served until an operator names it in `tools`. No shipped or example configuration names one. The list is by name and carries no class: a listed name is served whatever class the registry gives it, so an operator reviews the list when upgrading core, in case a release changes what a listed tool does.
 2. **The class is shown as a hint.** Each `tools/list` entry carries MCP `annotations`: `readOnlyHint` is true for
    a `read` tool and false for a `write` tool; `destructiveHint` is true for a `write` tool, because the
    registry's class does not say whether a write can remove anything and the cautious hint is the honest one;
@@ -597,7 +597,7 @@ capabilities does not see it and is answered as for an unknown tool, as for any 
 #### Implementation
 
 - `tap_plugin/mcp/tools.py`: `listable()` keeps each configured name still registered, whatever its class;
-  `annotations(tool)` maps the registry class to the three hints; `call_tool` is unchanged, since it already
+  `tool_annotations(tool)` maps the registry class to the three hints; `call_tool` is unchanged, since it already
   turns the registry's `insufficient_scope` into the `403` challenge.
 - `tap_plugin/mcp/configuration.py`: `registry_errors()` names only a tool the registry does not hold.
 - The manifest's `requires_tap` floor is the first core release that registers a write tool and raises

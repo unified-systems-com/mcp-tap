@@ -13,14 +13,21 @@ from typing import Any
 
 import pytest
 from django.apps import apps
-from tap_plugin.mcp import configuration
-from tap_plugin.mcp.protocol import LEGACY, MODERN
-from tap_plugin.mcp.tests.support import DESCRIBE, ECHO, Ran, operator_user, payload, rpc
-
 from tap_ai import registry
 from tap_ai.registry import Tool, ToolClass, ToolResult
 from tap_auth.policy import authorize
 from tap_grid.caller_context import get_caller_context
+
+from tap_plugin.mcp import configuration
+from tap_plugin.mcp.protocol import LEGACY, MODERN
+from tap_plugin.mcp.tests.support import (
+    DESCRIBE,
+    ECHO,
+    Ran,
+    operator_user,
+    payload,
+    rpc,
+)
 
 pytestmark = pytest.mark.django_db
 
