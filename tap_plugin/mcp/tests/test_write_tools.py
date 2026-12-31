@@ -120,9 +120,7 @@ def test_an_unlisted_write_tool_is_not_served(writer: Any, route_config: Any, wr
 
 @pytest.mark.spec("req-mcp-write-tools-3")
 @BOTH
-def test_each_entry_carries_its_class_as_hints(
-    writer: Any, route_config: Any, write_tool: None, revision: str
-) -> None:
+def test_each_entry_carries_its_class_as_hints(writer: Any, route_config: Any, write_tool: None, revision: str) -> None:
     route_config.value = SETTINGS
     entries = _entries(rpc(writer, "tools/list", revision=revision, scopes=(*REQUIRED, "grid.discover")))
     assert entries[DESCRIBE]["annotations"] == {
