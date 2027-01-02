@@ -6,7 +6,7 @@ authenticate with an OAuth bearer token issued by TAP itself, or, behind a front
 access, with the front door's signed JWT (core's `idp_jwt` credential kind, configured in the boot record's
 `auth.idp_jwt`).
 
-It requires TAP core 0.10.0-rc.1 or later (`requires_tap` in `tap_plugin/mcp/tap-plugin.toml`): that is the
+It requires TAP core 0.10.0 or later (`requires_tap` in `tap_plugin/mcp/tap-plugin.toml`): that is the
 first core release whose registry holds a tool that writes, which this plugin serves once an install lists it.
 
 Read first: `specs/spec-mcp-v0.md`. The code is in `tap_plugin/mcp/`:
