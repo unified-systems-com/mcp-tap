@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.4...v0.1.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* require tap 0.10.0 ([4e4343c](https://github.com/unified-systems-com/mcp-tap/commit/4e4343cc5e7be59cdf5fccbeb22fd9a8fd409dfd))
+* require tap 0.10.0 ([8e0420e](https://github.com/unified-systems-com/mcp-tap/commit/8e0420e8fef4b2efe1353da7010cef286fef6c02))
+
 ## [0.1.4](https://github.com/unified-systems-com/mcp-tap/compare/v0.1.3...v0.1.4) (2026-12-31)
 
 
